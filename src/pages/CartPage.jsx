@@ -603,6 +603,16 @@ export function CartPage() {
   }, [cuponsDisponiveis, couponData, couponCode]);
 
   const handleFinalizarPedido = async () => {
+    // ⚠️ ANTES do ramo de quem não tem conta, de propósito. Se ficasse depois,
+    // a pessoa sem conta preencheria nome, telefone e e-mail pra só então
+    // descobrir que o carrinho não alcança o mínimo da loja — pedir cadastro
+    // e recusar em seguida é o jeito mais rápido de perder o cliente.
+    // Diferente do frete, o mínimo não depende de endereço nenhum: dá pra
+    // dizer na hora.
+    if (abaixoDoMinimo) {
+      addToast('warning', `${restaurantInfo?.restaurant_name || 'Esta loja'} atende a partir de ${brl(pedidoMinimo)} em produtos. Faltam ${brl(faltaParaMinimo)}.`);
+      return;
+    }
     if (!isAuthenticated) {
       // Antes isto mandava pra tela de login, e era ali que a pessoa vinda do
       // link do Instagram desistia — logo depois de a gente ter feito o
@@ -616,10 +626,6 @@ export function CartPage() {
     if (cartItems.length === 0) { addToast('warning', 'Seu carrinho está vazio!'); return; }
     if (restauranteFechado) {
       addToast('warning', 'Esta loja está fechada e não está aceitando pedidos no momento.');
-      return;
-    }
-    if (abaixoDoMinimo) {
-      addToast('warning', `${restaurantInfo?.restaurant_name || 'Esta loja'} atende a partir de ${brl(pedidoMinimo)} em produtos. Faltam ${brl(faltaParaMinimo)}.`);
       return;
     }
     const restaurantIds = [...new Set(cartItems.map(item => item.restaurant_id))];
@@ -1435,7 +1441,11 @@ export function CartPage() {
               // travas abaixo dependem dele — o botão ficaria morto pra sempre
               // e a pessoa nem chegaria na tela de login. Por isso o anônimo
               // passa direto: o clique dele é "entrar", não "pedir".
-              disabled={isAuthenticated && (
+              // O mínimo fica FORA do `isAuthenticated`: ele não depende de
+              // endereço nem de frete, então vale pra quem ainda não tem conta
+              // também — e travar aqui evita mandar a pessoa se cadastrar pra
+              // ser recusada na linha seguinte.
+              disabled={abaixoDoMinimo || (isAuthenticated && (
                 isProcessingOrder || isCalculatingFee || !!feeError
                 || deliveryFee === null || restauranteFechado
                 // O complemento do endereço só trava quem vai RECEBER. Na
@@ -1449,21 +1459,18 @@ export function CartPage() {
                 // `!retirada` é essencial: quem escolheu retirar não depende
                 // de entregador nenhum e não pode ser travado por isso.
                 || (!retirada && entregaIndisponivel)
-                || (temItemRestrito && !maioridadeOk)
-                // Mínimo da loja. Vale na entrega E na retirada: quem digitou
-                // o número falava do esforço da cozinha, não do deslocamento.
-                || abaixoDoMinimo)}
+                || (temItemRestrito && !maioridadeOk)))}
             >
-              {!isAuthenticated ? (
+              {abaixoDoMinimo ? (
+                // Botão travado precisa DIZER por quê, e aqui dá pra dizer
+                // exatamente quanto falta.
+                `Faltam ${brl(faltaParaMinimo)} pro mínimo`
+              ) : !isAuthenticated ? (
                 'Finalizar Pedido'
               ) : isProcessingOrder ? (
                 <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processando...</>
               ) : restauranteFechado ? (
                 'Loja fechada'
-              ) : abaixoDoMinimo ? (
-                // Botão travado precisa DIZER por quê, e aqui dá pra dizer
-                // exatamente quanto falta.
-                `Faltam ${brl(faltaParaMinimo)} pro mínimo`
               ) : (!retirada && entregaIndisponivel) ? (
                 // Botão travado precisa DIZER por quê. Travar sem explicar é
                 // pior que deixar clicável: a pessoa fica olhando um botão
