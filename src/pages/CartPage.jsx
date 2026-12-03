@@ -468,6 +468,17 @@ export function CartPage() {
   // o servidor tem a trava autoritativa de qualquer forma.
   const restauranteFechado = restaurantInfo?.is_open === false;
 
+  // PEDIDO MÍNIMO DA LOJA. O parceiro digita o valor no painel dele; até
+  // 03/12/2026 o número era guardado, devolvido por esta mesma API e ignorado
+  // por todo mundo — três lojas tinham mínimo configurado e o checkout passava
+  // qualquer carrinho. Vale sobre os PRODUTOS, sem o frete, que é o que entra
+  // pra loja. Ausente/0 = sem mínimo, e enquanto `restaurantInfo` não chegou o
+  // valor é 0: erra pro lado de deixar passar, igual à trava de loja fechada —
+  // o servidor tem a recusa autoritativa de qualquer jeito.
+  const pedidoMinimo = Number(restaurantInfo?.minimum_order) || 0;
+  const faltaParaMinimo = pedidoMinimo > 0 ? Math.max(0, pedidoMinimo - subTotal) : 0;
+  const abaixoDoMinimo = faltaParaMinimo > 0;
+
   const handlePaymentMethodChange = (method) => {
     setPaymentMethod(method);
     setNeedsChange(false);
@@ -605,6 +616,10 @@ export function CartPage() {
     if (cartItems.length === 0) { addToast('warning', 'Seu carrinho está vazio!'); return; }
     if (restauranteFechado) {
       addToast('warning', 'Esta loja está fechada e não está aceitando pedidos no momento.');
+      return;
+    }
+    if (abaixoDoMinimo) {
+      addToast('warning', `${restaurantInfo?.restaurant_name || 'Esta loja'} atende a partir de ${brl(pedidoMinimo)} em produtos. Faltam ${brl(faltaParaMinimo)}.`);
       return;
     }
     const restaurantIds = [...new Set(cartItems.map(item => item.restaurant_id))];
@@ -1341,6 +1356,20 @@ export function CartPage() {
             onChangeForChange={setChangeFor}
           />
 
+          {/* Pedido mínimo da loja. Fica ACIMA do aviso de loja fechada porque
+              é o único dos dois que a pessoa resolve agora: falta item no
+              carrinho, e o caminho é voltar ao cardápio. */}
+          {abaixoDoMinimo && (
+            <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 flex items-start gap-2">
+              <span className="text-lg leading-none">🧺</span>
+              <span>
+                Esta loja atende pedidos a partir de <strong>{brl(pedidoMinimo)}</strong> em
+                produtos (sem o frete). Faltam <strong>{brl(faltaParaMinimo)}</strong> — adicione
+                mais um item pra finalizar.
+              </span>
+            </div>
+          )}
+
           {/* Aviso de restaurante fechado */}
           {restauranteFechado && (
             <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-center gap-2">
@@ -1420,7 +1449,10 @@ export function CartPage() {
                 // `!retirada` é essencial: quem escolheu retirar não depende
                 // de entregador nenhum e não pode ser travado por isso.
                 || (!retirada && entregaIndisponivel)
-                || (temItemRestrito && !maioridadeOk))}
+                || (temItemRestrito && !maioridadeOk)
+                // Mínimo da loja. Vale na entrega E na retirada: quem digitou
+                // o número falava do esforço da cozinha, não do deslocamento.
+                || abaixoDoMinimo)}
             >
               {!isAuthenticated ? (
                 'Finalizar Pedido'
@@ -1428,6 +1460,10 @@ export function CartPage() {
                 <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processando...</>
               ) : restauranteFechado ? (
                 'Loja fechada'
+              ) : abaixoDoMinimo ? (
+                // Botão travado precisa DIZER por quê, e aqui dá pra dizer
+                // exatamente quanto falta.
+                `Faltam ${brl(faltaParaMinimo)} pro mínimo`
               ) : (!retirada && entregaIndisponivel) ? (
                 // Botão travado precisa DIZER por quê. Travar sem explicar é
                 // pior que deixar clicável: a pessoa fica olhando um botão
