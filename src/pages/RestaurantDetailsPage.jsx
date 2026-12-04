@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Star, Loader2, MapPin, Clock, Phone, AlertCircle, Plus, Minus, Flame, Store } from "lucide-react";
+import { ChevronLeft, ChevronRight, Star, Loader2, MapPin, Clock, Phone, AlertCircle, Plus, Minus, Flame, Store, Heart } from "lucide-react";
 import { useCart, montarItemComOpcoes } from '../context/CartContext';
 import RestaurantService from '../services/restaurantService';
 import StoreCoupons from '../components/StoreCoupons';
@@ -16,6 +16,7 @@ import FotoAmpliada from '../components/FotoAmpliada';
 import ContagemRelampago from '../components/ContagemRelampago';
 import { brl } from '../utils/dinheiro';
 import { mensagemDeErro } from '../utils/mensagemDeErro.js';
+import { ehFavorito, alternarFavorito } from '../utils/favoritos';
 
 export function RestaurantDetailsPage() {
   const { id } = useParams();
@@ -32,6 +33,29 @@ export function RestaurantDetailsPage() {
   const [searchParams] = useSearchParams();
   const itemDestacado = searchParams.get('item');
   const [ranking, setRanking] = useState({ itens_com_venda: 0, janela_dias: 0 });
+
+  // ─── LOJA FECHADA: DÁ PRA VER, NÃO DÁ PRA PEDIR ─────────────────────
+  //
+  // Desde 04/12/2026 o cartão de loja fechada na vitrine abre esta tela.
+  // Antes não abria, e o motivo era bom: deixar montar carrinho numa loja
+  // que não vai receber o pedido é empurrar a pessoa pra uma recusa no
+  // checkout. Mas o preço de não abrir era maior — na noite de 03/12 só 1
+  // das 11 lojas estava aberta, e as outras 10 não podiam ser nem olhadas.
+  //
+  // Então a trava veio pra cá, item por item: preço, foto e descrição
+  // ficam à vista (é o que a pessoa veio ver) e o que sai é só o caminho
+  // de COMPRAR. Mesmo desenho já usado pra loja sem entregador.
+  //
+  // ⚠️ `=== false`, nunca `!restaurant.is_open`: se o campo não vier, o
+  // `!undefined` é true e TODA loja viraria fechada. Foi exatamente assim
+  // que o filtro de promoção esvaziou a vitrine inteira uma vez.
+  const lojaFechada = restaurant?.is_open === false;
+
+  // Favoritar é a única ação útil numa loja fechada: a pessoa marca e a home
+  // avisa quando essa loja abrir. Não promete aviso por push — não existe.
+  const [favoritada, setFavoritada] = useState(false);
+  useEffect(() => { if (id) setFavoritada(ehFavorito(id)); }, [id]);
+
   // Disponíveis x esgotados — ver o comentário no contador do cardápio.
   const disponiveis = menuItems.filter((m) => m.available !== false).length;
   const esgotados = menuItems.length - disponiveis;
@@ -146,6 +170,10 @@ export function RestaurantDetailsPage() {
   };
 
   const handleAddToCart = (item) => {
+    // A tela não oferece o botão com a loja fechada; esta linha é pro caso
+    // de algum caminho novo esquecer disso. A barreira de verdade continua
+    // sendo o servidor, nos dois caminhos de criação de pedido.
+    if (lojaFechada) return;
     const quantity = quantities[item.id] || 1;
     setItemEscolhendo({ item, quantity });
   };
@@ -233,7 +261,51 @@ export function RestaurantDetailsPage() {
           perder alguém — em especial quem chegou pelo link do Instagram e
           ainda não conhece a Inksa. Dispensável de propósito. */}
       <div className="max-w-4xl mx-auto">
-        {semEntregador ? (
+        {lojaFechada ? (
+          /* NO LUGAR da barra de frete, não acima dela: cotar entrega de uma
+             loja que não vai receber o pedido é oferecer o que não existe.
+             Mesma decisão já tomada pra loja sem entregador.
+             Não diz a que horas abre — a API desta tela não manda horário
+             nenhum, e inventar "abre às 18h" é pior que não dizer. */
+          <div className="mx-4 mt-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <div className="flex items-start gap-2.5">
+              <Clock className="h-5 w-5 shrink-0 text-gray-400 mt-0.5" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-gray-900">Fechada agora</p>
+                <p className="mt-1 text-sm text-gray-600">
+                  Dá pra ver o cardápio e os preços. Pedir só quando ela abrir.
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFavoritada(alternarFavorito(id))}
+                    aria-pressed={favoritada}
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-colors ${
+                      favoritada
+                        ? 'bg-red-50 text-red-600'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    <Heart className={`h-4 w-4 ${favoritada ? 'fill-red-500 text-red-500' : ''}`} aria-hidden="true" />
+                    {favoritada ? 'Nos seus favoritos' : 'Salvar nos favoritos'}
+                  </button>
+                  <Link
+                    to="/"
+                    className="inline-flex min-h-[40px] items-center rounded-xl px-3 text-sm font-semibold text-orange-600 hover:bg-orange-50"
+                  >
+                    Ver lojas abertas
+                  </Link>
+                </div>
+                {favoritada && (
+                  <p className="mt-2 text-xs text-gray-500">
+                    Ela aparece em “Seus Favoritos”, na home, marcada como aberta
+                    assim que abrir.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : semEntregador ? (
           /* Fica NO LUGAR da barra de frete, não acima dela: cotar entrega
              que ninguém pode fazer é oferecer o que não existe, e duas
              mensagens juntas competindo pela atenção não ajudam ninguém. */
@@ -520,6 +592,21 @@ export function RestaurantDetailsPage() {
                         {esgotado ? (
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-200 px-2.5 py-1 text-xs font-bold text-gray-600">
                             Indisponível no momento
+                          </span>
+                        ) : lojaFechada ? (
+                          /* O selo vem ANTES do de entregador: loja fechada não
+                             recebe pedido nem com dez entregadores na porta.
+                             Fica no lugar exato do botão, então a pessoa
+                             descobre no momento em que ia comprar — e não
+                             depois de escolher meia dúzia de itens.
+                             Sem pílula, ao contrário dos outros dois: este é
+                             fato da PÁGINA repetido em toda linha (31 vezes no
+                             cardápio da Me Mimei) e o aviso do topo já deu a
+                             notícia. "Indisponível" é fato DAQUELE item e por
+                             isso continua com fundo. */
+                          <span className="inline-flex items-center gap-1.5 py-1 text-xs font-semibold text-gray-400">
+                            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                            Loja fechada
                           </span>
                         ) : semEntregador ? (
                           /* O item continua legível — a loja TEM isto, e some

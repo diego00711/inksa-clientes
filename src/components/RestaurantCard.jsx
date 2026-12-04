@@ -4,19 +4,13 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Star, MapPin, Clock, Heart, Info, Ticket, Store } from "lucide-react";
+import { Star, MapPin, Clock, Heart, Info, Ticket, Store, ChevronRight } from "lucide-react";
 import { segmentLabel } from "../utils/segments";
 import { brl } from '../utils/dinheiro';
-
-const FAVORITES_KEY = 'inksa.favorites';
-
-function getFavorites() {
-  try { return new Set(JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]')); }
-  catch { return new Set(); }
-}
+import { ehFavorito, alternarFavorito as gravarFavorito } from '../utils/favoritos';
 
 export function RestaurantCard({ restaurant }) {
-  const [isFavorited, setIsFavorited] = useState(() => getFavorites().has(restaurant.id));
+  const [isFavorited, setIsFavorited] = useState(() => ehFavorito(restaurant.id));
   const [imgFailed, setImgFailed] = useState(false);
   // --- LÓGICA DE DADOS ---
   const deliveryFee = restaurant.delivery_fee ?? 0;
@@ -106,13 +100,11 @@ export function RestaurantCard({ restaurant }) {
 
   // Botão de favoritar, compartilhado entre o cartão cheio e o compacto.
   const alternarFavorito = (e) => {
+    // preventDefault porque o cartao inteiro e um <Link>: sem isso, favoritar
+    // tambem navegava pra loja.
     e.preventDefault();
     e.stopPropagation();
-    const favorites = getFavorites();
-    if (isFavorited) favorites.delete(restaurant.id);
-    else favorites.add(restaurant.id);
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]));
-    setIsFavorited((prev) => !prev);
+    setIsFavorited(gravarFavorito(restaurant.id));
   };
 
   // ─── LOJA FECHADA: CARTÃO COMPACTO ──────────────────────────────
@@ -129,15 +121,25 @@ export function RestaurantCard({ restaurant }) {
   // quem está vendendo agora. Aqui a mesma loja ocupa ~96px em vez de 382.
   //
   // O coração FICA: numa loja fechada, favoritar pra voltar depois é
-  // exatamente a ação que faz sentido — é a única coisa Útil que dá pra
-  // fazer com ela agora.
+  // exatamente a ação que faz sentido.
   //
-  // Segue sem clique pro catálogo, como já era: abrir loja fechada deixaria
-  // montar carrinho que o checkout vai recusar. Mudar isso é decisão de
-  // fluxo, não de visual.
+  // 🔑 04/12/2026 — AGORA ABRE O CARDÁPIO. Antes o cartão fechado não tinha
+  // clique nenhum, pelo medo de deixar montar carrinho que o checkout vai
+  // recusar. Mas o preço disso era pior: na noite de 03/12 **dez das onze
+  // lojas estavam fechadas** e nenhuma delas podia ser nem olhada. Quem abre
+  // o app às 22h não consegue descobrir o que existe na cidade nem a que
+  // preço — e é exatamente essa pessoa que a gente precisa que volte amanhã.
+  //
+  // A trava mudou de lugar: a tela da loja agora reconhece `is_open === false`
+  // e tira o caminho de COMPRAR, item por item, mantendo preço e foto à
+  // vista. Ver o comentário de `lojaFechada` em RestaurantDetailsPage.jsx.
   if (!isOpen) {
     return (
-      <div className="cursor-not-allowed">
+      <Link
+        to={`/restaurantes/${restaurant.id}`}
+        className="block rounded-2xl transition-colors hover:bg-gray-50 active:bg-gray-100"
+        aria-label={`${restaurant.restaurant_name} — fechada agora, ver cardápio`}
+      >
         <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-white p-2.5 shadow-sm">
           {(!imgFailed && restaurant.logo_url) ? (
             <img
@@ -160,20 +162,21 @@ export function RestaurantCard({ restaurant }) {
             <p className="mt-0.5 truncate text-xs text-gray-500">
               {category}{cidadeLoja ? ` · ${cidadeLoja}` : ''}
             </p>
-            <span className="mt-1 inline-block rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold tracking-wide text-gray-500">
-              FECHADA AGORA
+            <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold tracking-wide text-gray-500">
+              FECHADA · VER CARDÁPIO
+              <ChevronRight className="h-3 w-3" aria-hidden="true" />
             </span>
           </div>
 
           <button
             onClick={alternarFavorito}
             aria-label={isFavorited ? 'Remover dos favoritos' : 'Favoritar para voltar depois'}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-gray-50"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white"
           >
             <Heart className={`h-5 w-5 transition-colors ${isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-400 hover:text-red-500'}`} />
           </button>
         </div>
-      </div>
+      </Link>
     );
   }
 

@@ -17,6 +17,7 @@ import { RestaurantSkeleton as RestaurantSkeletonGrid } from "../components/skel
 import SocialDayBanner from "../components/SocialDayBanner";
 import RifaBanner from "../components/RifaBanner";
 import { SEGMENTS } from "../utils/segments";
+import { lerFavoritos } from "../utils/favoritos";
 import SugerirRestaurante from '../components/SugerirRestaurante';
 // ⚠️ Import na MESMA edição em que o uso entrou — este projeto já teve DUAS
 // telas brancas por símbolo usado sem importar (o ícone Lightbulb e a
@@ -32,8 +33,6 @@ import { reservarOferta } from '../services/ofertaRelampago.js';
 // Banner é conteúdo comercial: quem decide o que aparece é o admin. Sem banner
 // cadastrado, o carrossel não aparece — e a home começa direto nas categorias.
 
-const FAVORITES_KEY = "inksa.favorites";
-
 // Só entram filtros com dado real por trás. 'Entrega rápida' e 'Promoção'
 // foram removidos: liam colunas que não existem (estimated_delivery_time,
 // delivery_time_min, has_promotion, discount). O primeiro não filtrava nada; o
@@ -48,11 +47,6 @@ const QUICK_FILTERS = [
   { key: 'nearest',      label: 'Mais próximos',   emoji: '📍' },
   { key: 'new',          label: 'Novidades',        emoji: '⭐' },
 ];
-
-function getFavoriteIds() {
-  try { return new Set(JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]")); }
-  catch { return new Set(); }
-}
 
 function QuickFiltersBar({ selected, onToggle }) {
   return (
@@ -365,8 +359,15 @@ function FavoriteCard({ restaurant }) {
   const name = restaurant.restaurant_name || restaurant.name || "Loja";
   const initial = name[0]?.toUpperCase() || "R";
   const imageUrl = restaurant.logo_url;
-  const rating = parseFloat(restaurant.rating ?? 0).toFixed(1);
+  const nota = Number(restaurant.rating ?? 0);
   const time = restaurant.delivery_time;
+  // Esta linha existe pra quem favoritou uma loja FECHADA pra voltar depois.
+  // Sem dizer quais abriram, a pessoa tem que entrar em cada uma pra
+  // descobrir — e o favorito deixa de servir pro que foi feito.
+  // `=== false` e não `!is_open`: campo ausente viria como undefined e `!undefined`
+  // é true, o que marcaria TODA loja como fechada (o mesmo tropeço que já
+  // apagou a vitrine inteira no filtro de promoção).
+  const fechada = restaurant.is_open === false;
 
   return (
     <Link
@@ -383,11 +384,20 @@ function FavoriteCard({ restaurant }) {
       <div className="min-w-0 flex-1">
         <p className="font-bold text-gray-900 text-sm truncate">{name}</p>
         <div className="flex items-center gap-2 mt-1">
-          <span className="flex items-center gap-0.5 text-xs text-amber-600 font-semibold">
-            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-            {rating}
-          </span>
-          {time && (
+          {fechada ? (
+            <span className="text-xs font-bold text-gray-500">Fechada agora</span>
+          ) : (
+            <span className="text-xs font-bold text-green-600">Aberta</span>
+          )}
+          {/* "0.0" com estrela amarela lê como loja PÉSSIMA, não como loja
+              nova — e toda loja entra no Inksa com zero avaliação. */}
+          {nota > 0 && (
+            <span className="flex items-center gap-0.5 text-xs text-amber-600 font-semibold">
+              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+              {nota.toFixed(1)}
+            </span>
+          )}
+          {time && !fechada && (
             <span className="flex items-center gap-0.5 text-xs text-gray-500">
               <Clock className="h-3 w-3" />
               {time}
@@ -664,7 +674,7 @@ export function HomePage() {
   }, [allRestaurants, searchTerm, selectedSegment, selectedCuisine, quickFilters]);
 
   // Favorites
-  const favoriteIds = getFavoriteIds();
+  const favoriteIds = lerFavoritos();
   const favoriteRestaurants = allRestaurants.filter((r) => favoriteIds.has(r.id));
 
   // City from profile or fallback
