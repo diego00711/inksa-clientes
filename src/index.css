@@ -14,7 +14,7 @@
     --popover-foreground: 222.2 84% 4.9%;
 
     /* MUITO IMPORTANTE: NOVA COR PRIMÁRIA - LARANJA VIBRANTE DO LOGO */
-    --primary: 30 98% 50%; /* HSL para um laranja vibrante */
+    --primary: 25 95% 53%; /* #F97316, o laranja DA MARCA. Era 30 98% 50% (#FC8003), um laranja parecido mas nao o nosso. */
     --primary-foreground: 210 40% 98%; /* Cor do texto sobre o laranja (branco/quase branco) */
 
     --secondary: 210 40% 96.1%;
