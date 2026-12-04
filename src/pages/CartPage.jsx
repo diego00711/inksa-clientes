@@ -1498,7 +1498,7 @@ export function CartPage() {
       {/* CPF pro pagamento online. Aparece UMA vez: o backend salva no perfil
           e nas próximas compras nem pergunta. Quem paga em dinheiro nunca vê. */}
       {pedindoCpf && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
             <h3 className="text-lg font-bold text-gray-800">Falta só o seu CPF</h3>
             <p className="mt-1 text-sm text-gray-600">

@@ -895,7 +895,7 @@ export default function GamificationPage() {
 
       {/* ── Redeem Confirmation Modal ── */}
       {confirmReward && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 text-center">
             <div className="text-5xl mb-3">
               {confirmReward.icon && !/^https?:\/\//.test(confirmReward.icon)

@@ -29,7 +29,7 @@ export default function FirstOrderCelebration({ onComplete }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50">
       <div className="bg-white rounded-3xl p-8 mx-4 text-center max-w-sm w-full shadow-2xl">
         {/* Emoji celebração */}
         <div className="text-6xl mb-4 select-none">🎉</div>
