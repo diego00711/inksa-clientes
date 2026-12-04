@@ -43,7 +43,7 @@ export default function StoreCoupons({ coupons }) {
         Cupons desta loja
       </h2>
 
-      <div className="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1 snap-x">
+      <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-1 -mx-1 px-1 snap-x">
         {coupons.map((c) => (
           <div
             key={c.id}

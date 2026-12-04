@@ -80,3 +80,25 @@
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--primary) / 0.8);
 }
+
+/* ─── .scrollbar-hide ───────────────────────────────────────────
+ *
+ * ⚠ Esta classe já estava ESCRITA no HomePage.jsx (nas tiras de segmento e
+ * de banners) desde sempre, e NUNCA existiu: nenhuma regra CSS, nenhum plugin
+ * do Tailwind no package.json. Classe inventada não dá erro — o Tailwind
+ * simplesmente não gera nada e a barra de rolagem cinza do sistema continua
+ * cortando a tira. Descoberto em 04/12/2026 vendo a tira de filtros do
+ * cardápio ("Padrão / Mais pedidos / Menor preço") com uma barra cinza grossa
+ * embaixo, no celular.
+ *
+ * Mesmo parente do campo de admin que salva e não muda nada: some da vista
+ * porque nada falha.
+ *
+ * A tira continua rolável com o dedo e com a roda — só a barra some. */
+.scrollbar-hide {
+  -ms-overflow-style: none;  /* Edge/IE antigos */
+  scrollbar-width: none;     /* Firefox */
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;             /* Chrome, Safari, WebView do Android */
+}

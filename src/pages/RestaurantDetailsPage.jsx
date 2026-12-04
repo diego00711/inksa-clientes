@@ -267,19 +267,45 @@ export function RestaurantDetailsPage() {
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
         {/* Banner do Restaurante */}
         <div className="bg-white rounded-2xl overflow-hidden shadow-sm">
-          <div className="relative h-44 sm:h-64">
+          <div className="relative h-44 sm:h-64 overflow-hidden">
             {restaurant.logo_url ? (
-              <img
-                src={restaurant.logo_url}
-                alt={restaurant.restaurant_name}
-                className="w-full h-full object-cover"
-              />
+              /* FUNDO BORRADO + ARTE INTEIRA, em vez de object-cover.
+                 O que o parceiro sobe aqui quase nunca é um banner largo: é a
+                 arte QUADRADA do Instagram dele. Num quadro de 375×176 o
+                 object-cover cortava a metade de cima e a de baixo — na Me
+                 Mimei sobrava o meio do bolo e o @ dela aparecia fatiado ao
+                 meio na borda inferior.
+                 Agora a mesma imagem preenche o fundo borrada e ampliada, e a
+                 arte aparece INTEIRA por cima, centrada. Funciona dos dois
+                 jeitos: arte quadrada ganha laterais borradas da própria cor
+                 dela, e banner largo de verdade continua preenchendo tudo. */
+              <>
+                <img
+                  src={restaurant.logo_url}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full object-cover scale-125 blur-xl"
+                />
+                <img
+                  src={restaurant.logo_url}
+                  alt={restaurant.restaurant_name}
+                  className="relative mx-auto h-full w-auto max-w-full object-contain"
+                />
+              </>
             ) : (
               <div className="w-full h-full bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center">
                 <span className="text-6xl select-none" aria-hidden>🍽️</span>
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+            {/* Escurecido do banner. Era from-black/60 via-transparent: com o
+                `via` no meio, o preto sumia na metade da altura e sobrava
+                pouco embaixo, bem onde mora o nome em BRANCO. Numa foto clara
+                e cheia de texto — que é o caso comum, porque o parceiro sobe
+                a arte do Instagram dele — o nome ficava ilegível por cima do
+                texto da própria foto. Visto na Me Mimei em 04/12/2026.
+                Agora o preto só desaparece no topo: embaixo é sólido o
+                bastante pra garantir leitura sobre qualquer imagem. */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
             <div className="absolute bottom-3 left-4 right-4 text-white">
               <h2 className="text-lg sm:text-2xl font-bold mb-1 truncate">{restaurant.restaurant_name}</h2>
               <div className="flex items-center gap-4 text-sm">
@@ -297,7 +323,13 @@ export function RestaurantDetailsPage() {
                   aria-label="Ver avaliações da loja"
                 >
                   <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                  <span className="font-medium">{parseFloat(ratingValue).toFixed(1)}</span>
+                  {/* Loja sem nenhuma avaliação mostrava "0.0" com a estrela
+                      amarela do lado — que lê como loja PÉSSIMA, não como
+                      loja nova. Toda loja que entra no Inksa começa assim, e
+                      a vitrine já marca essas como "Novo"; aqui também. */}
+                  <span className="font-medium">
+                    {Number(ratingValue) > 0 ? parseFloat(ratingValue).toFixed(1) : 'Novo'}
+                  </span>
                   <ChevronRight className="w-3.5 h-3.5 opacity-80" />
                 </Link>
               </div>
@@ -334,7 +366,7 @@ export function RestaurantDetailsPage() {
                   ) : entregaDaLoja ? (
                     'Entrega'
                   ) : (
-                    <span className="text-blue-600 font-medium">Frete calculado no seu endereço</span>
+                    <span className="font-medium">Frete calculado no seu endereço</span>
                   )}
                   {entregaDaLoja && (
                     <span className="font-normal text-gray-500"> · feita pela loja</span>
@@ -376,7 +408,7 @@ export function RestaurantDetailsPage() {
             <div
               role="group"
               aria-label="Ordenar o cardápio"
-              className="flex gap-2 overflow-x-auto pb-3 mb-2 -mx-1 px-1"
+              className="flex gap-2 overflow-x-auto scrollbar-hide pb-3 mb-2 -mx-1 px-1"
             >
               {ORDENACOES.map(({ id, rotulo, icone: Icone }) => {
                 const ativo = ordem === id;
@@ -437,7 +469,14 @@ export function RestaurantDetailsPage() {
                           type="button"
                           onClick={() => setFotoAberta({ url: item.image_url, nome: item.name })}
                           aria-label={`Ver a foto de ${item.name} em tamanho maior`}
-                          className="flex-shrink-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                          /* self-start: sem isto o <button> estica pra altura
+                             inteira do card (250px num card de 276) e o Chrome
+                             CENTRALIZA a imagem de 80px dentro dele. A foto
+                             flutuava no meio da coluna esquerda enquanto o
+                             nome começava lá em cima, deixando um vazio em L.
+                             Medido em 04/12/2026: imagem em t=98 dentro de um
+                             botão que começa em t=13. */
+                          className="flex-shrink-0 self-start rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
                         >
                           <img
                             src={item.image_url}
@@ -446,7 +485,7 @@ export function RestaurantDetailsPage() {
                           />
                         </button>
                       ) : (
-                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg flex-shrink-0 bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center">
+                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg flex-shrink-0 self-start bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center">
                           <span className="text-2xl select-none" aria-hidden>🍔</span>
                         </div>
                       )}
@@ -490,34 +529,48 @@ export function RestaurantDetailsPage() {
                             Sem entrega no momento
                           </span>
                         ) : (
+                        /* UM controle enquanto o item ainda não foi escolhido.
+                           Antes apareciam DOIS lado a lado — um contador em 0 e
+                           um botão "Adicionar" DESATIVADO — pra fazer um
+                           trabalho só. O estado normal de todo item do cardápio
+                           é zero, então o que o cliente via nos 31 itens da Me
+                           Mimei eram 31 botões laranja desbotados com cara de
+                           quebrado, e comprar exigia dois toques (+ e depois
+                           Adicionar).
+                           O `handleAddToCart` JÁ estava escrito pra isso:
+                           `quantities[item.id] || 1`. Só o `disabled` impedia.
+                           Agora: zero → um botão "Adicionar" aceso que põe 1;
+                           com item escolhido → o contador aparece. */
                         <div className="flex items-center gap-2 flex-wrap">
-                          <div className="flex items-center gap-1 bg-gray-100 rounded-lg">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleQuantityChange(item.id, -1)}
-                              disabled={quantity === 0}
-                              className="h-9 w-9 min-h-[36px] p-0 hover:bg-gray-200"
-                            >
-                              <Minus className="h-4 w-4" />
-                            </Button>
-                            <span className="w-7 text-center font-medium text-sm">{quantity}</span>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleQuantityChange(item.id, 1)}
-                              className="h-9 w-9 min-h-[36px] p-0 hover:bg-gray-200"
-                            >
-                              <Plus className="h-4 w-4" />
-                            </Button>
-                          </div>
+                          {quantity > 0 && (
+                            <div className="flex items-center gap-1 bg-gray-100 rounded-lg">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleQuantityChange(item.id, -1)}
+                                className="h-9 w-9 min-h-[36px] p-0 hover:bg-gray-200"
+                                aria-label={`Tirar uma unidade de ${item.name}`}
+                              >
+                                <Minus className="h-4 w-4" />
+                              </Button>
+                              <span className="w-7 text-center font-medium text-sm tabular-nums">{quantity}</span>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleQuantityChange(item.id, 1)}
+                                className="h-9 w-9 min-h-[36px] p-0 hover:bg-gray-200"
+                                aria-label={`Somar uma unidade de ${item.name}`}
+                              >
+                                <Plus className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )}
 
                           <Button
                             onClick={() => handleAddToCart(item)}
                             className="bg-orange-500 hover:bg-orange-600 text-white min-h-[36px] text-sm px-3"
-                            disabled={quantity === 0}
                           >
-                            {quantity === 0 ? 'Adicionar' : `+ ${quantity}`}
+                            {quantity === 0 ? 'Adicionar' : `Adicionar ${quantity}`}
                           </Button>
                         </div>
                         )}

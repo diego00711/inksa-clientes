@@ -307,6 +307,22 @@ function OnboardingManager() {
     try {
       if (new URLSearchParams(window.location.search).get('de')) return false;
       if (campanhaPendente()) return false;
+
+      // ⚠ E QUEM CHEGA DIRETO NUMA LOJA TAMBÉM NÃO VÊ (04/12/2026).
+      //
+      // Vale o mesmo argumento de três parágrafos acima, e ele é ainda mais
+      // caro aqui: o link do parceiro na bio do Instagram é COMO o Inksa
+      // traz cliente. Abri /restaurantes/<id> de uma loja e o que apareceu
+      // foi "Peça de tudo, aqui da sua cidade" — um carrossel de três telas
+      // na frente do cardápio que a pessoa clicou pra ver.
+      //
+      // A regra agora é simples: a APRESENTAÇÃO DO APP É DA HOME. Quem cai
+      // em qualquer caminho mais fundo — uma loja (/restaurantes/<id> ou o
+      // link curto /<apelido>), o carrinho, o acompanhamento de um pedido,
+      // a rifa — chegou ali por um motivo e recebe aquilo. O tour volta na
+      // próxima visita à home, porque a flag `inksa_onboarding_done`
+      // continua sem ser marcada.
+      if (window.location.pathname !== '/') return false;
     } catch {
       /* URL ou storage indisponível: cai no comportamento antigo, que é mostrar */
     }
