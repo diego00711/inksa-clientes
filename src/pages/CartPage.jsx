@@ -872,7 +872,16 @@ export function CartPage() {
                       {item.opcoes.map((o) => (o.qtd > 1 ? `${o.qtd}x ${o.nome}` : o.nome)).join(' · ')}
                     </p>
                   )}
-                  <p className="text-sm text-gray-600">{brl(parseFloat(item.price ?? 0))}</p>
+                  {/* Preço unitário só quando ele diz algo novo. Com
+                      quantidade 1 esta linha repetia, em cinza, exatamente o
+                      mesmo número que já está em negrito no canto direito —
+                      "R$ 38,90" duas vezes na mesma linha do carrinho, com
+                      cara de defeito. E quantidade 1 é o caso comum. */}
+                  {item.quantity > 1 && (
+                    <p className="text-sm text-gray-600 tabular-nums">
+                      {item.quantity} × {brl(parseFloat(item.price ?? 0))}
+                    </p>
+                  )}
                   <div className="flex items-center gap-1 mt-1">
                     <Button variant="ghost" size="icon" className="h-8 w-8 min-h-[32px]" onClick={() => removeItemFromCart(chaveDaLinha(item))}>
                       <MinusCircle className="h-4 w-4" />
@@ -884,7 +893,7 @@ export function CartPage() {
                   </div>
                 </div>
                 <div className="flex flex-col items-end gap-1 shrink-0">
-                  <span className="font-bold text-sm">
+                  <span className="font-bold text-sm tabular-nums">
                     {brl(parseFloat(item.price ?? 0) * item.quantity)}
                   </span>
                   <Button variant="ghost" size="icon" className="h-8 w-8 min-h-[32px]"
