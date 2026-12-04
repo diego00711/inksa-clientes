@@ -46,13 +46,18 @@ export default function GuidedTour({ onComplete }) {
     <>
       {/* Overlay escuro */}
       <div
-        className="fixed inset-0 z-40 bg-black/60"
+        className="fixed inset-0 z-[90] bg-black/60"
         onClick={finish}
         aria-label="Fechar tour"
       />
 
       {/* Tooltip flutuante */}
-      <div className="fixed bottom-24 left-4 right-4 bg-white rounded-2xl shadow-2xl p-5 z-50">
+      {/* ⚠ z-[90]/[91] pelo mesmo motivo do OnboardingSlides: com o fundo em
+          z-40 e o cabeçalho em z-50, o cabeçalho ficava ACESO por cima do
+          escurecido e clicável durante o tour inteiro — parecia que o tour
+          estava apontando pra ele. E não está: este tour não ancora em
+          elemento nenhum, é um cartão fixo com quatro textos genéricos. */}
+      <div className="fixed bottom-24 left-4 right-4 bg-white rounded-2xl shadow-2xl p-5 z-[91]">
         {/* Seta decorativa apontando para baixo (em direção ao conteúdo) */}
         <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-0 h-0 border-l-8 border-r-8 border-t-8 border-l-transparent border-r-transparent border-t-white" />
 

@@ -65,8 +65,16 @@ export default function OnboardingSlides({ onComplete }) {
   const slide = SLIDES[current];
   const isLast = current === SLIDES.length - 1;
 
+  // ⚠ z-[90], NÃO z-50. O cabeçalho do app também é z-50, e no empate quem
+  // vem depois no DOM ganha — o cabeçalho vinha. Medido no ar em 04/12/2026 a
+  // 375px: o botão "Pular" fica em (319, 24) e o "Entrar" do cabeçalho em
+  // (295, 10) 72×40 — eles se sobrepõem, e `document.elementFromPoint` no
+  // centro do "Pular" devolvia o BOTÃO "ENTRAR". Ou seja: o cliente novo que
+  // tocava em "Pular" pra ver a vitrine era mandado pra tela de LOGIN, na
+  // primeira abertura do app. 90 fica acima do cabeçalho (50) e dos modais
+  // (60-70), e abaixo do toast e da tela de erro (9999).
   return (
-    <div className="fixed inset-0 z-50 bg-white flex flex-col">
+    <div className="fixed inset-0 z-[90] bg-white flex flex-col">
       {/* Botão Pular — só nos slides 1 e 2 */}
       <div className="flex justify-end px-6 pt-6 h-14">
         {!isLast && (
