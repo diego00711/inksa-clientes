@@ -636,16 +636,29 @@ export function HomePage() {
       return true;
     });
 
-    // Sort
-    list = list.slice().sort((a, b) => (b.is_open ? 1 : 0) - (a.is_open ? 1 : 0));
+    // ─── ORDENAÇÃO: ABERTA SEMPRE PRIMEIRO ─────────────────────────
+    //
+    // ⚠ Isto era TRÊS `sort` em sequência, e o segundo apagava o primeiro.
+    // Ordenava por `is_open` e logo depois reordenava a MESMA lista por
+    // distância ou por nota — `Array.sort` não preserva o critério anterior.
+    // Resultado: bastava o cliente tocar em "Mais próximas" (ou em "Melhor
+    // avaliadas") pra loja FECHADA a 200 m subir acima da única loja aberta
+    // da cidade. Justamente no toque em que ele está procurando onde pedir.
+    //
+    // Agora é UM comparador com `is_open` como chave primária e o critério
+    // escolhido como desempate. Aberto nunca cai abaixo de fechado.
+    const porDistancia = quickFilters.includes('nearest') && !quickFilters.includes('top_rated');
+    const porNota = quickFilters.includes('top_rated');
 
-    if (quickFilters.includes('nearest') && !quickFilters.includes('top_rated')) {
+    list = list.slice().sort((a, b) => {
+      const abertura = (b.is_open ? 1 : 0) - (a.is_open ? 1 : 0);
+      if (abertura !== 0) return abertura;
       // distance_km (nao 'distance'): e o nome que o backend devolve. Com
       // 'distance' todos caiam no 999 e a ordenacao nao fazia nada.
-      list.sort((a, b) => (a.distance_km ?? 999) - (b.distance_km ?? 999));
-    } else if (quickFilters.includes('top_rated')) {
-      list.sort((a, b) => (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0));
-    }
+      if (porDistancia) return (a.distance_km ?? 999) - (b.distance_km ?? 999);
+      if (porNota) return (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0);
+      return 0;
+    });
 
     return list;
   }, [allRestaurants, searchTerm, selectedSegment, selectedCuisine, quickFilters]);
@@ -672,13 +685,14 @@ export function HomePage() {
         </div>
       )}
       {/* ── 1. Sticky Location + Search Bar ─────────────────────────── */}
-      {/* O 73px é a altura do cabeçalho — mas o cabeçalho ainda soma
-          env(safe-area-inset-top), que num iPhone com notch são ~47px a mais.
-          Com o valor cru, esta barra grudava 47px ACIMA do fim do cabeçalho,
-          ou seja, POR BAIXO da tarja laranja. No Android o inset é 0 e o
-          resultado não muda. */}
+      {/* Gruda logo abaixo do cabeçalho. A altura vem MEDIDA do próprio
+          cabeçalho (`--altura-cabecalho`, publicada em components/Header.jsx),
+          não cravada aqui — ver o comentário de lá. O 73px que estava neste
+          lugar não batia em largura nenhuma: 60px no celular, 68px no desktop,
+          e o vão deixava o conteúdo passar por trás enquanto rolava.
+          O 60px do fallback é o valor do celular, que é onde está o cliente. */}
       <div className="bg-white sticky z-40 border-b border-gray-100 shadow-sm"
-           style={{ top: 'calc(73px + env(safe-area-inset-top))' }}>
+           style={{ top: 'var(--altura-cabecalho, 60px)' }}>
         <div className="max-w-7xl mx-auto px-4 py-3">
           <div className="flex items-center gap-3">
             {/* Location / seletor de cidade */}

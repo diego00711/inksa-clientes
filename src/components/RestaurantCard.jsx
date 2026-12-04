@@ -5,7 +5,6 @@ import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Star, MapPin, Clock, Heart, Info, Ticket, Store } from "lucide-react";
-import { useToast } from "../context/ToastContext";
 import { segmentLabel } from "../utils/segments";
 import { brl } from '../utils/dinheiro';
 
@@ -19,7 +18,6 @@ function getFavorites() {
 export function RestaurantCard({ restaurant }) {
   const [isFavorited, setIsFavorited] = useState(() => getFavorites().has(restaurant.id));
   const [imgFailed, setImgFailed] = useState(false);
-  const { addToast } = useToast();
   // --- LÓGICA DE DADOS ---
   const deliveryFee = restaurant.delivery_fee ?? 0;
   const ratingValue = restaurant.rating ?? 0;
@@ -106,6 +104,79 @@ export function RestaurantCard({ restaurant }) {
     );
   };
 
+  // Botão de favoritar, compartilhado entre o cartão cheio e o compacto.
+  const alternarFavorito = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const favorites = getFavorites();
+    if (isFavorited) favorites.delete(restaurant.id);
+    else favorites.add(restaurant.id);
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]));
+    setIsFavorited((prev) => !prev);
+  };
+
+  // ─── LOJA FECHADA: CARTÃO COMPACTO ──────────────────────────────
+  //
+  // MEDIDO na vitrine em 03/12/2026, 22h40 de uma quinta: **11 lojas, 1
+  // aberta**. As 10 fechadas ocupavam 3.792px de uma página de 5.542 — ou
+  // seja, **68% da vitrine era loja onde não dá pra pedir**, em cartões de
+  // 382px cada, cinza e sem clique. O cliente que abre o app à noite rola
+  // quase quatro mil pixels de vitrine morta pra achar a única que atende.
+  //
+  // Elas continuam na lista de propósito — a vitrine não filtra por
+  // `is_open`, porque o parceiro precisa se ver no app e o cliente precisa
+  // saber o que existe na cidade. Mas elas não precisam do mesmo tamanho de
+  // quem está vendendo agora. Aqui a mesma loja ocupa ~96px em vez de 382.
+  //
+  // O coração FICA: numa loja fechada, favoritar pra voltar depois é
+  // exatamente a ação que faz sentido — é a única coisa Útil que dá pra
+  // fazer com ela agora.
+  //
+  // Segue sem clique pro catálogo, como já era: abrir loja fechada deixaria
+  // montar carrinho que o checkout vai recusar. Mudar isso é decisão de
+  // fluxo, não de visual.
+  if (!isOpen) {
+    return (
+      <div className="cursor-not-allowed">
+        <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-white p-2.5 shadow-sm">
+          {(!imgFailed && restaurant.logo_url) ? (
+            <img
+              src={restaurant.logo_url}
+              alt={restaurant.restaurant_name}
+              className="h-16 w-16 shrink-0 rounded-xl object-cover grayscale opacity-70"
+              loading="lazy"
+              onError={() => setImgFailed(true)}
+            />
+          ) : (
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-2xl grayscale">
+              🍽️
+            </div>
+          )}
+
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-bold leading-tight text-gray-700" title={restaurant.restaurant_name}>
+              {restaurant.restaurant_name}
+            </p>
+            <p className="mt-0.5 truncate text-xs text-gray-500">
+              {category}{cidadeLoja ? ` · ${cidadeLoja}` : ''}
+            </p>
+            <span className="mt-1 inline-block rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold tracking-wide text-gray-500">
+              FECHADA AGORA
+            </span>
+          </div>
+
+          <button
+            onClick={alternarFavorito}
+            aria-label={isFavorited ? 'Remover dos favoritos' : 'Favoritar para voltar depois'}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-gray-50"
+          >
+            <Heart className={`h-5 w-5 transition-colors ${isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-400 hover:text-red-500'}`} />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <CardWrapper>
       <Card 
@@ -169,18 +240,7 @@ export function RestaurantCard({ restaurant }) {
           {/* Botão de Favorito */}
           <button
             className="absolute bottom-3 right-3 bg-white/90 backdrop-blur-sm p-2 rounded-full shadow-lg hover:bg-white transition-all duration-200 hover:scale-110"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              const favorites = getFavorites();
-              if (isFavorited) {
-                favorites.delete(restaurant.id);
-              } else {
-                favorites.add(restaurant.id);
-              }
-              localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]));
-              setIsFavorited(prev => !prev);
-            }}
+            onClick={alternarFavorito}
           >
             <Heart className={`w-4 h-4 transition-colors ${isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-600 hover:text-red-500'}`} />
           </button>
@@ -250,38 +310,35 @@ export function RestaurantCard({ restaurant }) {
                     {cidadeLoja}
                   </span>
                 )}
-                {distance !== undefined && distance !== null && distance !== "" && distance > 0 ? (
+                {/* 🔴 AQUI HAVIA UM BOTÃO "Ativar localização" — removido em
+                    03/12/2026. Ele aparecia em TODO cartão sem distância: com
+                    dez lojas na vitrine, a mesma ação dez vezes na tela,
+                    vestida de informação. E, pior, ele não funcionava:
+
+                    1) O LocationContext JÁ pede o GPS sozinho ao montar. Quando
+                       o cartão desenha, o navegador já perguntou. Se a pessoa
+                       negou, a permissão fica lembrada e um segundo
+                       `getCurrentPosition` não abre diálogo nenhum — o botão
+                       simplesmente não fazia nada.
+                    2) Chamava `navigator.geolocation` CRU, por fora de
+                       `utils/localizacao.js`, que é a fonte única. Perdia a
+                       dupla tentativa do iPhone (alta precisão curta, depois
+                       rede) e o plugin do Capacitor, que é quem abre o pedido
+                       nativo no APK. Dentro de prédio e no app instalado, falha.
+                    3) No sucesso dava `window.location.reload()`: a vitrine
+                       inteira recarregava e a pessoa voltava pro topo da lista.
+                    4) Avisava o erro por `console.error`, que o build de
+                       produção apaga.
+
+                    Quem não tem localização continua atendido, uma vez só, pelo
+                    aviso no topo da lista e pelo seletor de cidade da barra de
+                    busca. Sem distância, o cartão mostra a CIDADE da loja —
+                    que é a informação de que ele precisa antes de clicar. */}
+                {distance !== undefined && distance !== null && distance !== "" && distance > 0 && (
                   <span className="flex items-center gap-1 text-sm font-medium text-blue-600 bg-blue-50 px-2 py-1 rounded-full">
                     <MapPin className="w-3 h-3" />
                     {distance} km
                   </span>
-                ) : (
-                  <button 
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      if (navigator.geolocation) {
-                        navigator.geolocation.getCurrentPosition(
-                          (position) => {
-                            console.log("Localização obtida:", position.coords);
-                            // Aqui você pode implementar a lógica para recalcular as distâncias
-                            // ou disparar uma ação para atualizar os dados
-                            window.location.reload(); // Solução simples: recarregar a página
-                          },
-                          (error) => {
-                            console.error("Erro ao obter localização:", error);
-                            addToast('error', 'Não foi possível obter sua localização. Verifique as permissões.');
-                          }
-                        );
-                      } else {
-                        addToast('error', 'Seu navegador não suporta geolocalização.');
-                      }
-                    }}
-                    className="flex items-center gap-1 text-xs text-orange-600 bg-orange-50 px-2 py-1 rounded-full hover:bg-orange-100 transition-colors"
-                  >
-                    <MapPin className="w-3 h-3" />
-                    Ativar localização
-                  </button>
                 )}
               </div>
             </div>

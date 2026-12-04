@@ -11,6 +11,36 @@ import { Badge } from "./ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export function Header() {
+  // ⚠️ O cabeçalho PUBLICA a própria altura em `--altura-cabecalho`.
+  //
+  // A barra de busca da home gruda logo abaixo dele, e até 03/12/2026 ela
+  // usava o número cravado `73px`. O cabeçalho nunca teve 73: são **60px no
+  // celular** (py-2) e **68px no desktop** (sm:py-3). Resultado: um vão de 13px
+  // no celular e 5px no desktop, por onde o conteúdo da página passava
+  // enquanto rolava — dá pra ver uma fatia de chip laranja entre as duas
+  // barras grudadas.
+  //
+  // Medir em vez de cravar resolve de uma vez: muda o padding, muda a fonte,
+  // entra uma faixa nova aqui dentro — a busca acompanha sozinha. E o
+  // `getBoundingClientRect` já inclui o `env(safe-area-inset-top)` do notch,
+  // que era a outra metade da conta que a home tentava fazer à mão.
+  const refCabecalho = useRef(null);
+  useEffect(() => {
+    const el = refCabecalho.current;
+    if (!el) return undefined;
+    const medir = () => {
+      const h = Math.round(el.getBoundingClientRect().height);
+      if (h > 0) document.documentElement.style.setProperty('--altura-cabecalho', h + 'px');
+    };
+    medir();
+    // ResizeObserver não existe em navegador muito velho; sem ele fica o
+    // valor da primeira medida, que já é melhor que o número cravado.
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const { isAuthenticated, logout, user } = useAuth();
   const { totalItemsInCart } = useCart();
   // Campanha de números: o item do menu só existe quando há campanha valendo.
@@ -43,7 +73,7 @@ export function Header() {
   const userInitials = userFirstName ? userFirstName[0].toUpperCase() : "U";
 
   return (
-    <header className="bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-md sticky top-0 z-50" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+    <header ref={refCabecalho} className="bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-md sticky top-0 z-50" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <div className="container mx-auto flex justify-between items-center px-2 sm:px-3 py-2 sm:py-3 gap-2">
         {/* Menu hambúrguer — mobile apenas, fixo à esquerda */}
         {isAuthenticated && user && (
