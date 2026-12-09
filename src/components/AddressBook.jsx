@@ -78,9 +78,31 @@ function AddressForm({ initial, onCancel, onSaved }) {
     }
   };
 
+  // ⚠️ CIDADE E ESTADO SÃO OBRIGATÓRIOS — e não é burocracia de formulário.
+  //
+  // Este endereço vira a string que o app do ENTREGADOR manda pro mapa:
+  // formatAddress() → orders.delivery_address → enderecoParaBusca() lá.
+  // Sem cidade, essa string é uma rua solta — "Rua Exemplo, 97". O Waze
+  // aceita e pode largar o entregador em qualquer cidade do país que tenha
+  // uma rua com esse nome, e a limpeza do lado dele NÃO conserta: ela precisa
+  // da cidade justamente pra saber o que preservar.
+  //
+  // Até 09/12/2026 aqui só se exigia rua e número. Nenhum dos 39 endereços
+  // salvos caiu nisso — mas só porque todo mundo digitou o CEP, que preenche
+  // cidade e estado sozinho. Era HÁBITO segurando a regra, não regra.
+  //
+  // Diz o que falta, em vez de "preencha os campos": quem errou precisa saber
+  // ONDE errou. E lembra do CEP, que resolve os quatro de uma vez.
   const submit = async () => {
-    if (!form.street || !form.number) {
-      addToast("warning", "Informe ao menos rua e número.");
+    const faltando = [
+      !String(form.street || "").trim() && "rua",
+      !String(form.number || "").trim() && "número",
+      !String(form.city || "").trim() && "cidade",
+      !String(form.state || "").trim() && "estado",
+    ].filter(Boolean);
+    if (faltando.length) {
+      addToast("warning",
+        `Falta preencher: ${faltando.join(", ")}. Dica: digite o CEP que a gente preenche pra você.`);
       return;
     }
     setSaving(true);
@@ -131,12 +153,12 @@ function AddressForm({ initial, onCancel, onSaved }) {
             )}
           </div>
         </div>
-        {field("number", "Número")}
-        {field("street", "Rua", "col-span-2")}
+        {field("number", "Número *")}
+        {field("street", "Rua *", "col-span-2")}
         {field("complement", "Complemento")}
         {field("neighborhood", "Bairro")}
-        {field("city", "Cidade")}
-        {field("state", "Estado")}
+        {field("city", "Cidade *")}
+        {field("state", "Estado *")}
         {field("reference", "Ponto de referência", "col-span-2")}
       </div>
       <p className="text-xs text-gray-500 -mt-1">
