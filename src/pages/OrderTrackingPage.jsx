@@ -404,7 +404,30 @@ export function OrderTrackingPage() {
       } finally {
         clearTimeout(prazoPrincipal);
       }
-      if (!res.ok) throw new Error("Pedido não encontrado");
+      if (!res.ok) {
+        // ⚠️ Esta linha dizia "Pedido não encontrado" pra QUALQUER resposta
+        // ruim — sessão expirada, backend reiniciando, rate limit. O cliente
+        // mais fiel da plataforma levou esse susto em 12/12/2026 com o pedido
+        // #1044 ACEITO e intacto no banco: ele achou que o pedido tinha sumido
+        // e foi pro WhatsApp. O pedido estava perfeito; quem mentiu foi a tela.
+        //
+        // Dizer "não encontrado" sobre dinheiro que a pessoa já gastou é o
+        // pior erro possível: ela não sabe se perdeu o pedido ou o dinheiro.
+        // Mesma família de utils/mensagemDeErro.js — mensagem que não
+        // distingue os casos não ajuda em nenhum deles.
+        if (res.status === 401 || res.status === 403) {
+          throw new Error("Sua sessão expirou. Entre de novo para ver o pedido.");
+        }
+        if (res.status === 404) {
+          throw new Error("Pedido não encontrado.");
+        }
+        if (res.status === 429) {
+          throw new Error("Muitas tentativas seguidas. Espere alguns segundos e toque em Tentar de novo.");
+        }
+        // 5xx, 502 de deploy, proxy caído: o pedido NÃO está em risco, e é
+        // isso que a pessoa precisa ler antes de qualquer outra coisa.
+        throw new Error("Não consegui carregar agora, mas seu pedido continua valendo. Toque em Tentar de novo.");
+      }
       const json = await res.json();
       const ord = json.data ?? json;
       setOrder(ord);
