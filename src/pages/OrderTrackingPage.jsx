@@ -345,6 +345,38 @@ function Skeleton() {
   );
 }
 
+// Status que encerram um pedido. Usado para escolher QUAL pedido abrir quando
+// o id da URL não serve: quem abre o acompanhamento quer ver o que está
+// acontecendo agora, não o que já terminou.
+const STATUS_FINAIS = ['delivered', 'cancelled', 'canceled', 'delivery_failed', 'refused', 'rejected'];
+
+// Último pedido REAL desta pessoa. Só é chamada quando o backend responde 404,
+// e por isso ela nunca pode lançar: se também falhar, devolve null e quem
+// chamou cai no caminho manso (a lista de pedidos).
+async function pedidoMaisRecente() {
+  try {
+    const ctrl = new AbortController();
+    const id = setTimeout(() => ctrl.abort(), 8000);
+    let r;
+    try {
+      r = await fetch(`${CLIENT_API_URL}/api/orders`, {
+        headers: { ...createAuthHeaders(), Accept: "application/json" },
+        signal: ctrl.signal,
+      });
+    } finally { clearTimeout(id); }
+    if (!r?.ok) return null;
+    const j = await r.json();
+    // O backend já devolve ordenado por created_at DESC.
+    const lista = Array.isArray(j) ? j : (j.data || []);
+    if (!lista.length) return null;
+    const vivo = lista.find(
+      (o) => o?.id && !STATUS_FINAIS.includes(String(o.status || '').toLowerCase()));
+    return (vivo || lista[0])?.id || null;
+  } catch {
+    return null;
+  }
+}
+
 // ─── Main page ────────────────────────────────────────────────────────────────
 export function OrderTrackingPage() {
   const { orderId } = useParams();
@@ -356,6 +388,13 @@ export function OrderTrackingPage() {
   // sem pôr `driver` nas dependências do callback (o que recriaria o
   // polling a cada resposta e ligaria dois temporizadores).
   const driverRef = useRef(null);
+  // Desvio de 404: guarda o ID DE ONDE saímos, não um booleano.
+  // Precisa ser o id porque chegam respostas ATRASADAS: o polling de 6s
+  // dispara várias buscas do id velho, e elas voltam DEPOIS do desvio já
+  // ter acontecido. Com booleano, a segunda resposta via a trava marcada e
+  // mostrava erro numa tela que tinha dado certo — foi o que o teste local
+  // pegou: URL correta e tela de erro ao mesmo tempo.
+  const redirecionado404 = useRef(null);
   const [currentStage, setCurrentStage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -382,6 +421,10 @@ export function OrderTrackingPage() {
   };
 
   const fetchOrder = useCallback(async () => {
+    // Ligada quando a tela decide sair de cena por 404. Serve pra NÃO
+    // desligar o esqueleto no finally: sem isto a tela pisca um render com
+    // `order` nulo entre o desvio e a saída.
+    let saindoDaTela = false;
     try {
       // ⚠️ PRAZO NA BUSCA PRINCIPAL TAMBÉM.
       //
@@ -419,7 +462,42 @@ export function OrderTrackingPage() {
           throw new Error("Sua sessão expirou. Entre de novo para ver o pedido.");
         }
         if (res.status === 404) {
-          throw new Error("Pedido não encontrado.");
+          // ⚠️ 404 AQUI QUASE NUNCA SIGNIFICA "O PEDIDO SUMIU".
+          //
+          // A rota é /api/orders/<uuid> escopada ao dono: ela só responde 404
+          // se o id não for UUID, não existir, ou não ser desta pessoa. Nos
+          // três casos o defeito está no ID QUE CHEGOU NA URL, e não no pedido.
+          //
+          // E esse id vem do localStorage (`last_order_id`), gravado ANTES de
+          // sair pro checkout do Asaas. Quem paga no cartão sai do app e volta
+          // — e o localStorage do APK, do navegador e do WhatsApp são três
+          // lugares diferentes. O id pode voltar vazio ou de um pedido velho.
+          //
+          // 12 e 13/12/2026, os dois pedidos do Rodrigo: a tela afirmou que o
+          // pedido não existia com o dinheiro JÁ DEBITADO no cartão. Não há
+          // mensagem pior, e ela estava errada as duas vezes.
+          //
+          // Então: em vez de acusar sumiço, vai buscar o pedido de verdade.
+          if (!redirecionado404.current) {
+            redirecionado404.current = orderId;      // de ONDE saímos
+            saindoDaTela = true;
+            const alvo = await pedidoMaisRecente();
+            if (alvo && alvo !== orderId) {
+              navigate(`/pedido/${alvo}/acompanhar`, { replace: true });
+            } else {
+              navigate('/meus-pedidos', { replace: true });
+            }
+            return;   // sai sem setError: a tela está saindo de cena
+          }
+          if (redirecionado404.current === orderId) {
+            // Resposta atrasada da busca do id VELHO, disparada antes do desvio.
+            // A tela já está indo embora: calar é o certo.
+            saindoDaTela = true;
+            return;
+          }
+          // 404 no DESTINO do desvio — aí é erro de verdade, e não há segunda
+          // tentativa: desviar de novo seria o laço que a trava existe pra evitar.
+          throw new Error("Não consegui abrir este pedido. Ele está na sua lista em Meus Pedidos.");
         }
         if (res.status === 429) {
           throw new Error("Muitas tentativas seguidas. Espere alguns segundos e toque em Tentar de novo.");
@@ -485,9 +563,9 @@ export function OrderTrackingPage() {
         ? "A conexão demorou demais. Toque em Tentar de novo."
         : (e.message || "Erro ao carregar pedido."));
     } finally {
-      setLoading(false);
+      if (!saindoDaTela) setLoading(false);
     }
-  }, [orderId, applyStatus]);
+  }, [orderId, applyStatus, navigate]);
 
   useEffect(() => { fetchOrder(); }, [fetchOrder]);
 

@@ -57,7 +57,12 @@ export default function PaymentSuccessPage() {
   const lastOrderId = localStorage.getItem('last_order_id');
   // Rota real do tracking e /pedido/:id/acompanhar (App.jsx). O caminho antigo
   // /acompanhar/:id nao existe no router — o botao pos-pagamento caia no vazio.
-  const trackingLink = lastOrderId ? `/pedido/${lastOrderId}/acompanhar` : '/pedidos';
+  // ⚠️ /meus-pedidos, NÃO /pedidos: a rota é `meus-pedidos` (App.jsx).
+  // `/pedidos` não existe e cai na rota curinga `:apelido` — o app ia
+  // procurar uma LOJA chamada "pedidos" e mostrar erro a quem acabou de
+  // pagar. Mesmo defeito que o comentário acima já descreve pro link de
+  // acompanhamento: destino escrito de memória, nunca conferido no router.
+  const trackingLink = lastOrderId ? `/pedido/${lastOrderId}/acompanhar` : '/meus-pedidos';
 
   return (
     <div ref={containerRef} className="min-h-screen bg-green-50 flex items-center justify-center px-4 py-12">

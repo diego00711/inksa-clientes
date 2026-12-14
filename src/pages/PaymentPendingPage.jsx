@@ -20,7 +20,7 @@ export default function PaymentPendingPage() {
 
         <div className="flex flex-col gap-3">
           <Link
-            to="/pedidos"
+            to="/meus-pedidos"
             className="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3.5 rounded-xl transition-colors text-base"
           >
             Ver meus pedidos
