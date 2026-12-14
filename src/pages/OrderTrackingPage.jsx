@@ -9,6 +9,10 @@ import ChatModal from "../components/ChatModal";
 import LiveTrackingMap, { etaMinutes } from "../components/LiveTrackingMap";
 import { numeroPedido } from '../utils/pedidoNumero';
 import { brl } from '../utils/dinheiro';
+import { useToast } from '../context/ToastContext.jsx';
+import { useConfirm } from '../components/ConfirmProvider.jsx';
+import { cancelOrderByClient } from '../services/orderService';
+import { mensagemDeErro } from '../utils/mensagemDeErro.js';
 
 // Extrai {lat,lng} de varias formas possiveis (objeto JSON ou campos soltos)
 function parseCoord(...candidates) {
@@ -348,6 +352,18 @@ function Skeleton() {
 // Status que encerram um pedido. Usado para escolher QUAL pedido abrir quando
 // o id da URL não serve: quem abre o acompanhamento quer ver o que está
 // acontecendo agora, não o que já terminou.
+// A PARTIR DE QUANTOS MINUTOS a espera deixa de ser normal.
+//
+// A loja que está com alguém no painel aceita rapido: medido nos pedidos desde
+// 01/10/2026, a Burguer recanto leva 4,6 min de média e o Yo!Frango 1,9. Oito
+// minutos não acusa quem está só ocupado, e pega quem não está lá.
+//
+// O número NÃO controla o botão de cancelar — esse aparece desde o primeiro
+// segundo, porque o direito de desistir é de quem pagou, não nosso. O que o
+// limite muda é o TOM: antes dele a tela acalma, depois dela ela conta a
+// verdade.
+const MIN_ESPERA_ESTRANHA = 8;
+
 const STATUS_FINAIS = ['delivered', 'cancelled', 'canceled', 'delivery_failed', 'refused', 'rejected'];
 
 // Último pedido REAL desta pessoa. Só é chamada quando o backend responde 404,
@@ -381,6 +397,8 @@ async function pedidoMaisRecente() {
 export function OrderTrackingPage() {
   const { orderId } = useParams();
   const navigate = useNavigate();
+  const { addToast } = useToast();
+  const confirm = useConfirm();
 
   const [order, setOrder] = useState(null);
   const [driver, setDriver] = useState(null);
@@ -401,6 +419,7 @@ export function OrderTrackingPage() {
   const [delivererLocation, setDelivererLocation] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatUnread, setChatUnread] = useState(0);
+  const [cancelando, setCancelando] = useState(false);
 
   // O mapa muda na retirada porque a linha do tempo tem um passo a menos.
   // Recebe o pedido inteiro em vez de só o status: o índice depende dos dois.
@@ -747,6 +766,44 @@ export function OrderTrackingPage() {
     );
   }
 
+  // ESPERANDO A LOJA ACEITAR. `pending` quer dizer: chegou na loja e ninguém
+  // confirmou ainda. Até 14/12/2026 a tela não dizia nada sobre isso e não
+  // oferecia saída — o cliente ficava olhando a linha do tempo parada no
+  // primeiro passo com o dinheiro já debitado. O do pedido #1045 esperou 29
+  // minutos assim e foi reclamar no WhatsApp, que é o único lugar onde alguém
+  // responde.
+  const estaPendente = String(order?.status || '').toLowerCase() === 'pending';
+  const minEsperando = order?.created_at
+    ? Math.max(0, Math.floor((Date.now() - new Date(order.created_at).getTime()) / 60000))
+    : 0;
+  const esperaEstranha = estaPendente && minEsperando >= MIN_ESPERA_ESTRANHA;
+  // Dinheiro já fora da conta muda o que a pessoa precisa ouvir: ela não
+  // pergunta só "cadê a comida", pergunta "e o meu dinheiro".
+  const pagouOnline = !!order && String(order.payment_method || '').toLowerCase() !== 'cash';
+
+  const cancelarPedido = async () => {
+    const ok = await confirm({
+      title: 'Cancelar pedido',
+      message: pagouOnline
+        ? 'Deseja mesmo cancelar? O estorno é solicitado automaticamente.'
+        : 'Deseja mesmo cancelar este pedido?',
+      confirmText: 'Cancelar pedido',
+      cancelText: 'Continuar esperando',
+      danger: true,
+    });
+    if (!ok) return;
+    setCancelando(true);
+    try {
+      await cancelOrderByClient(orderId);
+      addToast('success', 'Pedido cancelado.');
+      await fetchOrder();   // a tela vira a de cancelado sozinha
+    } catch (err) {
+      addToast('error', mensagemDeErro(err, 'Não foi possível cancelar o pedido.'));
+    } finally {
+      setCancelando(false);
+    }
+  };
+
   if (error) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
@@ -875,6 +932,48 @@ export function OrderTrackingPage() {
       </div>
 
       <div className="p-4 max-w-md mx-auto">
+        {/* AGUARDANDO A LOJA — com saída.
+            Fica em primeiro porque é a única coisa que importa enquanto nada
+            andou, e porque o botão de cancelar precisa estar ONDE a pessoa
+            está olhando. Ele existia só em Meus Pedidos, uma tela que quem
+            acabou de pedir não tem motivo nenhum pra abrir. */}
+        {estaPendente && (
+          <div className={`rounded-2xl border p-4 mb-5 ${
+            esperaEstranha ? 'border-amber-300 bg-amber-50' : 'border-gray-200 bg-white'
+          }`}>
+            <p className={`font-bold ${esperaEstranha ? 'text-amber-900' : 'text-gray-800'}`}>
+              {esperaEstranha
+                ? 'A loja ainda não confirmou seu pedido'
+                : 'Esperando a loja confirmar'}
+            </p>
+            <p className="mt-1 text-sm text-gray-600">
+              {esperaEstranha ? (
+                <>
+                  Já são <b>{minEsperando} minutos</b>. Costuma significar que não
+                  tem ninguém no painel da loja agora.
+                  {pagouOnline && ' Se preferir não esperar, pode cancelar: o estorno é automático.'}
+                </>
+              ) : (
+                <>
+                  Seu pedido chegou na loja e alguém de lá precisa aceitar. Em
+                  geral leva poucos minutos.
+                </>
+              )}
+            </p>
+            <button
+              onClick={cancelarPedido}
+              disabled={cancelando}
+              className={`mt-3 w-full rounded-full py-3 font-semibold disabled:opacity-60 ${
+                esperaEstranha
+                  ? 'bg-white text-amber-800 border border-amber-300'
+                  : 'text-gray-500'
+              }`}
+            >
+              {cancelando ? 'Cancelando…' : 'Cancelar pedido'}
+            </button>
+          </div>
+        )}
+
         {/* Entrega não realizada */}
         {isFailed && (
           <div className="bg-gradient-to-r from-red-500 to-rose-600 rounded-2xl p-6 text-white text-center mb-5 shadow-lg">
