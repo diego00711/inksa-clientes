@@ -17,6 +17,7 @@ import ContagemRelampago from '../components/ContagemRelampago';
 import { brl } from '../utils/dinheiro';
 import { mensagemDeErro } from '../utils/mensagemDeErro.js';
 import { ehFavorito, alternarFavorito } from '../utils/favoritos';
+import { iniciais, corDoNome } from '../utils/inicial';
 
 export function RestaurantDetailsPage() {
   const { id } = useParams();
@@ -411,12 +412,12 @@ export function RestaurantDetailsPage() {
           {/* Informações do Restaurante */}
           <div className="p-4 sm:p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div className="flex items-center gap-2 text-gray-600">
-                <MapPin className="w-5 h-5 text-orange-500" />
-                <span className="text-sm">
-                  {restaurant.distance_km ? `${restaurant.distance_km} km` : 'Distância não calculada'}
-                </span>
-              </div>
+              {restaurant.distance_km ? (
+                <div className="flex items-center gap-2 text-gray-600">
+                  <MapPin className="w-5 h-5 text-orange-500" />
+                  <span className="text-sm">{restaurant.distance_km} km</span>
+                </div>
+              ) : null}
               
               {deliveryTime && (
                 <div className="flex items-center gap-2 text-gray-600">
@@ -557,8 +558,17 @@ export function RestaurantDetailsPage() {
                           />
                         </button>
                       ) : (
-                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg flex-shrink-0 self-start bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center">
-                          <span className="text-2xl select-none" aria-hidden>🍔</span>
+                        <div
+                          className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg flex-shrink-0 self-start flex items-center justify-center"
+                          style={{ backgroundColor: corDoNome(item.name).fundo }}
+                        >
+                          <span
+                            className="text-2xl font-extrabold select-none"
+                            style={{ color: corDoNome(item.name).texto }}
+                            aria-hidden
+                          >
+                            {iniciais(item.name)}
+                          </span>
                         </div>
                       )}
 

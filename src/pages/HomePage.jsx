@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   MapPin, Search, ChevronRight, History,
   ChevronLeft, Star, Clock, Bike,
-  LayoutGrid, Store,
+  LayoutGrid, Store, ChevronDown,
 } from "lucide-react";
 import RestaurantService, { supabase } from "../services/restaurantService";
 import BannerService from "../services/bannerService";
@@ -311,14 +311,20 @@ function CuisineDropdown({ label, options, selected, onSelect }) {
   return (
     <div className="flex items-center gap-2">
       <span className="text-sm font-semibold text-gray-700 shrink-0">{label}:</span>
-      <select
-        value={selected}
-        onChange={(e) => onSelect(e.target.value)}
-        className="flex-1 min-w-0 px-3 py-2 text-sm border border-gray-200 rounded-xl bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-      >
-        <option value="Todos">Todos</option>
-        {options.map((o) => <option key={o} value={o}>{o}</option>)}
-      </select>
+      <div className="relative flex-1 min-w-0">
+        <select
+          value={selected}
+          onChange={(e) => onSelect(e.target.value)}
+          className="w-full appearance-none cursor-pointer pl-4 pr-9 py-2 text-sm font-medium text-gray-700 border border-gray-200 rounded-full bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-300"
+        >
+          <option value="Todos">Todos</option>
+          {options.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400"
+          aria-hidden="true"
+        />
+      </div>
     </div>
   );
 }
@@ -805,8 +811,9 @@ export function HomePage() {
                 type="search"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Buscar lojas ou produtos..."
-                className="w-full pl-9 pr-4 py-2.5 text-base bg-gray-100 hover:bg-gray-50 focus:bg-white border border-transparent focus:border-orange-300 focus:ring-2 focus:ring-orange-100 rounded-xl outline-none transition-all placeholder-gray-400"
+                placeholder="Buscar loja ou item"
+                aria-label="Buscar lojas ou produtos"
+                className="w-full pl-9 pr-3 py-2.5 text-sm bg-gray-100 hover:bg-gray-50 focus:bg-white border border-transparent focus:border-orange-300 focus:ring-2 focus:ring-orange-100 rounded-xl outline-none transition-all placeholder-gray-500"
               />
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
             </div>

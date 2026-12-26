@@ -8,6 +8,7 @@ import { Star, MapPin, Clock, Heart, Info, Ticket, Store, ChevronRight } from "l
 import { segmentLabel } from "../utils/segments";
 import { brl } from '../utils/dinheiro';
 import { ehFavorito, alternarFavorito as gravarFavorito } from '../utils/favoritos';
+import { iniciais, corDoNome } from '../utils/inicial';
 
 export function RestaurantCard({ restaurant }) {
   const [isFavorited, setIsFavorited] = useState(() => ehFavorito(restaurant.id));
@@ -145,13 +146,17 @@ export function RestaurantCard({ restaurant }) {
             <img
               src={restaurant.logo_url}
               alt={restaurant.restaurant_name}
-              className="h-16 w-16 shrink-0 rounded-xl object-cover grayscale opacity-70"
+              className="h-16 w-16 shrink-0 rounded-xl object-cover"
               loading="lazy"
               onError={() => setImgFailed(true)}
             />
           ) : (
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-2xl grayscale">
-              🍽️
+            <div
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl text-xl font-extrabold"
+              style={{ backgroundColor: corDoNome(restaurant.restaurant_name).fundo, color: corDoNome(restaurant.restaurant_name).texto }}
+              aria-hidden="true"
+            >
+              {iniciais(restaurant.restaurant_name)}
             </div>
           )}
 
@@ -187,7 +192,7 @@ export function RestaurantCard({ restaurant }) {
           w-full border border-gray-100 bg-white
           ${isOpen 
             ? 'hover:border-orange-200 hover:shadow-md' 
-            : 'grayscale opacity-70'
+            : ''
           } 
           transition-all duration-300 overflow-hidden rounded-2xl shadow-sm
           relative group
@@ -204,9 +209,14 @@ export function RestaurantCard({ restaurant }) {
               onError={() => setImgFailed(true)}
             />
           ) : (
-            <div className="w-full h-48 bg-gradient-to-br from-orange-100 to-orange-200 flex flex-col items-center justify-center gap-1">
-              <span className="text-5xl">🍽️</span>
-              <span className="text-orange-700 font-semibold text-sm">{category}</span>
+            <div
+              className="w-full h-48 flex flex-col items-center justify-center gap-1"
+              style={{ backgroundColor: corDoNome(restaurant.restaurant_name).fundo }}
+            >
+              <span className="text-5xl font-extrabold" style={{ color: corDoNome(restaurant.restaurant_name).texto }} aria-hidden="true">
+                {iniciais(restaurant.restaurant_name)}
+              </span>
+              <span className="font-semibold text-sm" style={{ color: corDoNome(restaurant.restaurant_name).texto }}>{category}</span>
             </div>
           )}
           
