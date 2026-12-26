@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
-  ArrowLeft, Phone, Star, Clock, CheckCircle, ChefHat, Bike, MapPin, Package, MessageCircle,
+  ArrowLeft, Phone, Star, Clock, CheckCircle, ChefHat, Bike, MapPin, Package, MessageCircle, Check,
 } from "lucide-react";
 import { supabase } from "../services/restaurantService";
 import { CLIENT_API_URL, createAuthHeaders } from "../services/api";
@@ -229,7 +229,18 @@ function Timeline({ currentStage, status, retirada = false, entregaPropria = fal
                     : active ? "bg-orange-500 shadow-lg shadow-orange-300 animate-pulse text-white"
                     : "bg-gray-100 text-gray-400"}`}
               >
-                {done ? "✓" : stage.emoji}
+                {/* O EMOJI IGNORAVA A COR DA BOLINHA. A bolinha ja define
+                    `text-white` quando ativa e `text-gray-400` quando o
+                    estagio ainda nao chegou -- mas emoji tem cor propria e
+                    nao obedece. Resultado: o estagio FUTURO, que o
+                    `opacity-40` tenta apagar, aparecia colorido e chamando
+                    atencao igual ao atual, desmanchando a unica coisa que
+                    esta tela precisa comunicar: onde o pedido esta agora.
+                    O icone lucide ja estava definido em cada estagio
+                    (`icon:`), so nao era usado. */}
+                {done
+                  ? <Check className="h-5 w-5" aria-hidden="true" />
+                  : <stage.icon className="h-5 w-5" aria-hidden="true" />}
               </div>
               {idx < STAGES.length - 1 && (
                 <div className={`w-0.5 my-1 flex-1 min-h-[2rem] transition-all duration-700
