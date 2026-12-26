@@ -71,10 +71,10 @@ export default function ClientEvaluationsCenter() {
 
   if (loadingProfile) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50">
+      <div className="flex items-center justify-center min-h-screen bg-orange-50">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-4 border-blue-500 mx-auto"></div>
-          <p className="text-blue-600 font-semibold mt-4">Carregando suas informações...</p>
+          <div className="animate-spin rounded-full h-32 w-32 border-b-4 border-orange-500 mx-auto"></div>
+          <p className="text-orange-600 font-semibold mt-4">Carregando suas informações...</p>
         </div>
       </div>
     );
@@ -82,9 +82,9 @@ export default function ClientEvaluationsCenter() {
 
   if (!profile) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50">
+      <div className="flex items-center justify-center min-h-screen bg-orange-50">
         <div className="text-center">
-          <div className="text-blue-500 text-6xl mb-4">🍕</div>
+          <ShoppingBag className="h-16 w-16 text-orange-400 mx-auto mb-4" aria-hidden="true" />
           <h2 className="text-2xl font-bold text-gray-700">Perfil não encontrado</h2>
           <p className="text-gray-500 mt-2">Entre em contato com o suporte</p>
         </div>
@@ -93,12 +93,12 @@ export default function ClientEvaluationsCenter() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+    <div className="min-h-screen bg-orange-50">
       {/* Header Section */}
-      <div className="bg-white shadow-sm border-b border-blue-100">
+      <div className="bg-white shadow-sm border-b border-orange-100">
         <div className="max-w-7xl mx-auto px-4 py-6">
           <div className="flex items-center gap-3">
-            <div className="bg-gradient-to-r from-blue-500 to-indigo-500 p-3 rounded-xl shadow-lg">
+            <div className="bg-orange-500 p-3 rounded-xl shadow-lg">
               <Star className="h-6 w-6 md:h-8 md:w-8 text-white" />
             </div>
             <div>
@@ -116,8 +116,8 @@ export default function ClientEvaluationsCenter() {
       <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
         
         {/* Seção "Como você está sendo avaliado?" */}
-        <div className="bg-white rounded-xl shadow-lg border border-blue-100 overflow-hidden">
-          <div className="bg-gradient-to-r from-indigo-500 to-purple-500 p-4 md:p-6">
+        <div className="bg-white rounded-xl shadow-lg border border-orange-100 overflow-hidden">
+          <div className="bg-slate-700 p-4 md:p-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <ThumbsUp className="h-5 w-5 md:h-6 md:w-6 text-white" />
@@ -125,7 +125,7 @@ export default function ClientEvaluationsCenter() {
                   <h2 className="text-lg md:text-2xl font-bold text-white">
                     Como você está sendo avaliado?
                   </h2>
-                  <p className="text-indigo-100 text-sm">
+                  <p className="text-slate-300 text-sm">
                     Veja o feedback de restaurantes e entregadores
                   </p>
                 </div>
@@ -133,7 +133,7 @@ export default function ClientEvaluationsCenter() {
               {receivedReviewsData && (
                 <div className="text-right shrink-0">
                   <p className="text-white font-bold text-base sm:text-xl">{receivedReviewsData.average_rating.toFixed(1)} ⭐</p>
-                  <p className="text-indigo-200 text-xs">Média de {receivedReviewsData.total_reviews} aval.</p>
+                  <p className="text-slate-300 text-xs">Média de {receivedReviewsData.total_reviews} aval.</p>
                 </div>
               )}
             </div>
@@ -141,7 +141,7 @@ export default function ClientEvaluationsCenter() {
           <div className="p-4 md:p-6">
             {loadingReceived ? (
               <div className="text-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500 mx-auto"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-500 mx-auto"></div>
                 <p className="text-gray-500 text-sm mt-3">Buscando suas avaliações...</p>
               </div>
             ) : errorReceived ? (
@@ -169,15 +169,15 @@ export default function ClientEvaluationsCenter() {
         </div>
 
         {/* Seção "Avalie seus pedidos" */}
-        <div className="bg-white rounded-xl shadow-lg border border-blue-100 overflow-hidden">
-          <div className="bg-gradient-to-r from-blue-500 to-cyan-500 p-4 md:p-6">
+        <div className="bg-white rounded-xl shadow-lg border border-orange-100 overflow-hidden">
+          <div className="bg-orange-700 p-4 md:p-6">
             <div className="flex items-center gap-3">
               <ShoppingBag className="h-5 w-5 md:h-6 md:w-6 text-white" />
               <div>
                 <h2 className="text-lg md:text-2xl font-bold text-white">
                   Avalie seus pedidos
                 </h2>
-                <p className="text-blue-100 text-sm">
+                <p className="text-orange-100 text-sm">
                   Sua opinião ajuda outros clientes e melhora o serviço
                 </p>
               </div>
@@ -186,7 +186,7 @@ export default function ClientEvaluationsCenter() {
           <div className="p-4 md:p-6">
             {loadingOrders ? (
               <div className="flex items-center justify-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
                 <span className="ml-3 text-gray-600 text-sm">Carregando seus pedidos...</span>
               </div>
             ) : (
@@ -207,14 +207,14 @@ export default function ClientEvaluationsCenter() {
                       key={order.id}
                       className={`rounded-xl border-2 transition-all duration-300 ${
                         highlightOrderId === order.id
-                          ? "border-blue-300 bg-blue-50 shadow-lg"
-                          : "border-gray-200 bg-white hover:border-blue-200 hover:shadow-md"
+                          ? "border-orange-300 bg-orange-50 shadow-lg"
+                          : "border-gray-200 bg-white hover:border-orange-200 hover:shadow-md"
                       }`}
                     >
                       <div className="p-3 sm:p-4">
                         <div className="flex items-center justify-between gap-2 mb-3">
                           <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <div className="bg-gradient-to-r from-blue-500 to-indigo-500 p-1.5 rounded-lg shrink-0">
+                            <div className="bg-slate-600 p-1.5 rounded-lg shrink-0">
                               <span className="text-white font-bold text-xs">#{order.id.slice(0, 6)}</span>
                             </div>
                             <div className="min-w-0 flex-1">
@@ -237,7 +237,7 @@ export default function ClientEvaluationsCenter() {
                             className={`px-3 py-2 min-h-[44px] rounded-lg font-semibold text-sm transition-all duration-200 shrink-0 ${
                               highlightOrderId === order.id
                                 ? "bg-red-500 hover:bg-red-600 text-white"
-                                : "bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white shadow-md hover:shadow-lg"
+                                : "bg-orange-500 hover:bg-orange-600 text-white shadow-md hover:shadow-lg"
                             }`}
                           >
                             {highlightOrderId === order.id ? "Fechar" : "Avaliar"}
@@ -245,9 +245,9 @@ export default function ClientEvaluationsCenter() {
                         </div>
 
                         {highlightOrderId === order.id && (
-                          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 mt-4 space-y-4">
+                          <div className="bg-orange-50 rounded-lg p-4 mt-4 space-y-4">
                             <div className="grid grid-cols-1 gap-4">
-                              <div className="bg-white rounded-lg p-4 shadow-sm border border-blue-100">
+                              <div className="bg-white rounded-lg p-4 shadow-sm border border-orange-100">
                                 <div className="flex items-center gap-2 mb-3">
                                   <div className="bg-orange-100 p-2 rounded-lg">
                                     <Utensils className="h-4 w-4 text-orange-600" />
@@ -272,7 +272,7 @@ export default function ClientEvaluationsCenter() {
                                 />
                               </div>
 
-                              <div className="bg-white rounded-lg p-4 shadow-sm border border-blue-100">
+                              <div className="bg-white rounded-lg p-4 shadow-sm border border-orange-100">
                                 <div className="flex items-center gap-2 mb-3">
                                   <div className="bg-green-100 p-2 rounded-lg">
                                     <Truck className="h-4 w-4 text-green-600" />
