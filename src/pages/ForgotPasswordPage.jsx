@@ -32,8 +32,8 @@ export default function ForgotPasswordPage() {
     <div className="flex items-center justify-center min-h-screen bg-orange-50">
       <div className="w-full max-w-md p-4 sm:p-8 space-y-6 bg-white rounded-xl shadow-lg mx-4 sm:mx-0">
         <div className="text-center">
-            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-indigo-100">
-                <Mail className="h-6 w-6 text-indigo-600" />
+            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-orange-100">
+                <Mail className="h-6 w-6 text-orange-500" />
             </div>
           <h2 className="mt-4 text-2xl font-bold text-center text-gray-900">
             Recuperar Senha
@@ -53,7 +53,7 @@ export default function ForgotPasswordPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 text-base border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 text-base border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-400"
               placeholder="Endereço de e-mail"
             />
           </div>
@@ -69,14 +69,14 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={isLoading || isSuccess} // Trava só após sucesso; em erro permite tentar de novo
-              className="w-full flex justify-center py-2.5 px-4 min-h-[44px] border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:bg-indigo-400 transition-colors"
+              className="w-full flex justify-center py-2.5 px-4 min-h-[44px] border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-orange-500 hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-400 disabled:bg-orange-300 transition-colors"
             >
               {isLoading ? 'A Enviar...' : 'Enviar Link de Recuperação'}
             </button>
           </div>
         </form>
         <div className="text-sm text-center text-gray-500">
-          <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-500">
+          <Link to="/login" className="font-medium text-orange-500 hover:text-orange-400">
             Voltar para o Login
           </Link>
         </div>

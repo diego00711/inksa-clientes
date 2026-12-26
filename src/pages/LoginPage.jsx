@@ -106,7 +106,7 @@ export function LoginPage() {
   const convidado = indicacaoLigada ? indicacaoPendente() : null;
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-8">
+    <div className="flex min-h-screen items-center justify-center bg-orange-50 px-4 py-8">
       <div className="w-full max-w-md space-y-4">
         {/* Quem chegou pelo link do convite via um login pelado, sem uma
             palavra sobre o convite nem sobre o frete grátis — e o "Cadastre-se"
