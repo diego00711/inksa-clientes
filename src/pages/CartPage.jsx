@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ShoppingCart, PlusCircle, MinusCircle, Trash2, Loader2, MapPin, ChevronDown, LocateFixed, X } from "lucide-react";
+import { ChevronLeft, ShoppingCart, PlusCircle, MinusCircle, Trash2, Loader2, MapPin, ChevronDown, LocateFixed, X, Lock } from "lucide-react";
 import { useCart, chaveDaLinha } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import CheckoutRapido from '../components/CheckoutRapido';
@@ -19,6 +19,7 @@ import { lerLocal, salvarLocal } from '../utils/localCliente';
 import { CLIENT_API_URL, createAuthHeaders } from '../services/api';
 import { PENDING_COUPON_KEY } from '../components/StoreCoupons';
 import { brl } from '../utils/dinheiro';
+import { iniciais, corDoNome } from '../utils/inicial';
 import { mensagemDeErro } from '../utils/mensagemDeErro.js';
 import ContagemRelampago from '../components/ContagemRelampago';
 
@@ -860,8 +861,23 @@ export function CartPage() {
           <div className="space-y-6 mb-8">
             {cartItems.map(item => (
               <div key={chaveDaLinha(item)} className="flex items-start gap-3">
-                <img src={item.image_url || '/inksa-marca.png'} alt={item.name}
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-md object-cover shrink-0" />
+                {/* ITEM SEM FOTO NAO USA MAIS A LOGO DA INKSA. Ela e
+                    horizontal e caia num quadrado com `object-cover`, entao
+                    chegava CORTADA -- e punha a nossa marca no lugar do
+                    produto do parceiro, como se o item fosse nosso. Agora e a
+                    inicial do item, igual ao cardapio. */}
+                {item.image_url ? (
+                  <img src={item.image_url} alt={item.name}
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-md object-cover shrink-0" />
+                ) : (
+                  <div
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-md shrink-0 flex items-center justify-center text-xl font-extrabold"
+                    style={{ backgroundColor: corDoNome(item.name).fundo, color: corDoNome(item.name).texto }}
+                    aria-hidden="true"
+                  >
+                    {iniciais(item.name)}
+                  </div>
+                )}
                 <div className="flex-grow min-w-0">
                   <h3 className="font-semibold text-sm sm:text-base truncate">{item.name}</h3>
                   {/* As escolhas precisam aparecer AQUI. Sem isso o cliente vê
@@ -1205,7 +1221,14 @@ export function CartPage() {
               É exatamente o que o comentário do bloco acima diz que se quis
               evitar; a proteção só tinha sido escrita dentro do ramo da
               retirada. O botão de finalizar também passou a travar. */}
-          {entregaIndisponivel && !restaurantInfo?.accepts_pickup && (
+          {/* ⚠ `!restauranteFechado` NAO E DETALHE. Sem ele, loja fechada E
+              sem entregador mostrava OS DOIS avisos na mesma tela: este, que
+              afirma "esta loja esta aberta", e logo abaixo o de loja fechada.
+              Medido no carrinho do Moretti em 26/12/2026 -- os dois juntos,
+              um contradizendo o outro, e o cliente sem saber em qual acreditar.
+              Com a loja fechada, o aviso que vale e o de fechada: o entregador
+              nao e o problema dela agora. */}
+          {entregaIndisponivel && !restauranteFechado && !restaurantInfo?.accepts_pickup && (
             <div className="border-t pt-5 mt-5">
               <div className="rounded-xl border border-red-200 bg-red-50 p-3">
                 <p className="text-sm font-bold text-red-800">
@@ -1388,7 +1411,7 @@ export function CartPage() {
           {/* Aviso de restaurante fechado */}
           {restauranteFechado && (
             <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-center gap-2">
-              <span className="text-lg">🔒</span>
+              <Lock className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span>Esta loja está <strong>fechada</strong> agora e não está aceitando pedidos. Você pode montar o carrinho e finalizar quando ela reabrir.</span>
             </div>
           )}
@@ -1486,7 +1509,7 @@ export function CartPage() {
                 // morto e conclui que o app quebrou.
                 'Sem entregador online'
               ) : paymentMethod === 'cash' ? (
-                '💵 Confirmar Pedido'
+                'Confirmar Pedido'
               ) : (
                 'Finalizar Pedido e Pagar'
               )}

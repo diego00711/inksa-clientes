@@ -1,12 +1,19 @@
 // src/components/PaymentMethodSelector.jsx
 import React from 'react';
+import { CreditCard, QrCode, Banknote } from 'lucide-react';
 import { brl } from '../utils/dinheiro';
 
+// ERAM EMOJIS DO SISTEMA. Tres problemas, medidos em 26/12/2026 nesta mesma
+// tela: (1) Credito e Debito usavam o MESMO desenho, entao o icone nao
+// distinguia nada; (2) o emoji e desenhado pelo aparelho, e aqui convivia com
+// 13 icones lucide -- duas linguagens de icone na mesma tela; (3) a cor era a
+// do sistema, azul e lilas, fora da paleta. Numa tela de PAGAMENTO, onde a
+// confianca e o que esta em jogo, isso conta.
 const PAYMENT_OPTIONS = [
-  { id: 'credit', label: 'Crédito',  icon: '💳' },
-  { id: 'debit',  label: 'Débito',   icon: '💳' },
-  { id: 'pix',    label: 'PIX',      icon: '📱' },
-  { id: 'cash',   label: 'Dinheiro', icon: '💵' },
+  { id: 'credit', label: 'Crédito',  Icone: CreditCard },
+  { id: 'debit',  label: 'Débito',   Icone: CreditCard },
+  { id: 'pix',    label: 'PIX',      Icone: QrCode },
+  { id: 'cash',   label: 'Dinheiro', Icone: Banknote },
 ];
 
 export function PaymentMethodSelector({
@@ -27,7 +34,7 @@ export function PaymentMethodSelector({
     <div className="border-t pt-6 mt-4">
       <h3 className="font-semibold text-gray-800 mb-3">Forma de pagamento</h3>
       <div className="grid grid-cols-2 gap-3">
-        {options.map(({ id, label, icon }) => (
+        {options.map(({ id, label, Icone }) => (
           <button
             key={id}
             type="button"
@@ -37,7 +44,10 @@ export function PaymentMethodSelector({
                 ? 'border-orange-500 bg-orange-50 font-semibold'
                 : 'border-gray-200 hover:border-gray-300'}`}
           >
-            <span className="text-xl">{icon}</span>
+            <Icone
+              className={`h-5 w-5 shrink-0 ${selected === id ? 'text-orange-500' : 'text-gray-400'}`}
+              aria-hidden="true"
+            />
             <span className="text-sm">{label}</span>
           </button>
         ))}
