@@ -3,6 +3,7 @@
 // Exibe apenas se localStorage.getItem('inksa_onboarding_done') !== 'true'
 
 import { useState } from 'react';
+import { Sacola, Scooter, Cartao } from './IlustracaoOnboarding';
 
 const SLIDES = [
   {
@@ -10,17 +11,17 @@ const SLIDES = [
     // dele, o que dá pra pedir aqui. Falava só em restaurante e prometia
     // "dezenas", duas coisas que não são verdade: a Inksa também entrega de
     // pet shop, padaria e mercado, e o catálogo ainda é curto.
-    emoji: '🛍️',
+    Arte: Sacola,
     title: 'Peça de tudo, aqui da sua cidade',
     desc: 'Restaurante, padaria, pet shop, mercado — tudo na mesma bolsa',
   },
   {
-    emoji: '🛵',
+    Arte: Scooter,
     title: 'Acompanhe em tempo real',
     desc: 'Veja seu entregador se aproximando no mapa',
   },
   {
-    emoji: '💳',
+    Arte: Cartao,
     title: 'Pague com segurança',
     desc: 'PIX, cartão ou dinheiro. Você escolhe.',
   },
@@ -93,7 +94,7 @@ export default function OnboardingSlides({ onComplete }) {
           exiting ? 'opacity-0' : 'opacity-100'
         }`}
       >
-        <div className="text-8xl mb-8 select-none">{slide.emoji}</div>
+        <div className="mb-8 flex justify-center"><slide.Arte /></div>
         <h1 className="text-2xl font-bold text-orange-500 mb-4 leading-tight">
           {slide.title}
         </h1>
