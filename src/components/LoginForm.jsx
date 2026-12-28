@@ -77,7 +77,7 @@ export function LoginForm() {
   const googleEnabled = !!import.meta.env.VITE_GOOGLE_CLIENT_ID && !Capacitor.isNativePlatform();
 
   return (
-    <Card className="w-full max-w-sm shadow-lg">
+    <Card className="w-full shadow-lg">
       <CardHeader className="items-center text-center">
         <div className="flex justify-center w-full mb-2">
           <img src="/inksa-marca.png" alt="Inksa Delivery Logo" className="w-24 h-auto" />
