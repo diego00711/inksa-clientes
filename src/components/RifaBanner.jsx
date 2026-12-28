@@ -30,7 +30,7 @@ export default function RifaBanner() {
     return (
       <Link
         to="/register"
-        className="block mx-3 sm:mx-0 my-2 rounded-2xl bg-gradient-to-r from-orange-600 via-orange-500 to-amber-400 text-white p-4 shadow-lg active:scale-[0.99] transition-transform"
+        className="block my-2 rounded-2xl bg-gradient-to-r from-orange-600 via-orange-500 to-amber-400 text-white p-4 shadow-lg active:scale-[0.99] transition-transform"
       >
         <div className="flex items-center gap-3">
           <Ticket className="w-9 h-9 shrink-0" />
@@ -59,7 +59,7 @@ export default function RifaBanner() {
   return (
     <Link
       to="/numeros"
-      className="block mx-3 sm:mx-0 my-2 rounded-2xl border border-orange-200 bg-orange-50 p-4 active:scale-[0.99] transition-transform"
+      className="block my-2 rounded-2xl border border-orange-200 bg-orange-50 p-4 active:scale-[0.99] transition-transform"
     >
       <div className="flex items-center gap-3">
         <Ticket className="w-7 h-7 shrink-0 text-orange-500" />

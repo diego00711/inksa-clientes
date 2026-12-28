@@ -39,7 +39,7 @@ export default function SocialDayBanner() {
   if (!info?.visible) {
     if (!info?.nominations_open) return null;
     return (
-      <div className="mx-3 sm:mx-0 my-2 rounded-2xl border border-rose-200 bg-rose-50 p-4">
+      <div className="my-2 rounded-2xl border border-rose-200 bg-rose-50 p-4">
         <div className="flex items-start gap-3">
           <HeartHandshake className="w-7 h-7 shrink-0 text-rose-500" />
           <div className="min-w-0 flex-1">
@@ -62,7 +62,7 @@ export default function SocialDayBanner() {
   const dateBr = info.date ? info.date.split('-').reverse().join('/') : '';
 
   return (
-    <div className="mx-3 sm:mx-0 my-2 rounded-2xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-400 text-white p-4 shadow-lg">
+    <div className="my-2 rounded-2xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-400 text-white p-4 shadow-lg">
       <div className="flex items-center gap-3">
         <HeartHandshake className="w-9 h-9 shrink-0" />
         <div className="min-w-0 flex-1">
