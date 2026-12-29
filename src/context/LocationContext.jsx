@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import AddressService from '../services/addressService';
+import { lerLocal } from '../utils/localCliente';
 
 const LocationContext = createContext();
 
@@ -9,8 +10,33 @@ const AUTH_TOKEN_KEY = 'clientAuthToken';
  * Estratégia de localização (resolve "Entrega a calcular" e a demora):
  *  1. Usa IMEDIATAMENTE o endereço cadastrado (padrão) do cliente — instantâneo,
  *     sem prompt de GPS. Isso já libera o cálculo do frete por distância.
- *  2. Em paralelo tenta o GPS; se o usuário permitir e for mais preciso, atualiza.
- *  3. Se não houver nem endereço nem GPS, marca erro (mostra "Ativar localização").
+ *  2. Senão, usa a última posição que a pessoa JÁ autorizou (botão do carrinho
+ *     ou da barra da loja), guardada em localStorage.
+ *  3. Se não houver nenhum dos dois, fica sem localização e a barra da loja
+ *     oferece o botão. NÃO marca erro: não há nada de errado em ainda não ter.
+ *
+ * ── POR QUE ESTE ARQUIVO NÃO PEDE GPS (28/12/2026) ─────────────────────────
+ *
+ * Aqui havia um `navigator.geolocation.getCurrentPosition` dentro deste
+ * useEffect — ou seja, disparado AO ABRIR O SITE, sem ninguém ter tocado em
+ * nada. Parecia inofensivo ("tenta em paralelo, se der certo melhora").
+ *
+ * Não é. O prompt de localização caía na cara da pessoa na entrada, antes de
+ * ela ter qualquer motivo para entender o pedido — e muita gente recusa um
+ * pedido que chega sem contexto. O navegador GUARDA essa recusa PARA O SITE
+ * INTEIRO. Dali em diante, o botão "Usar minha localização atual" do carrinho
+ * recebe `code 1` (negada) e NEM MOSTRA o pedido de novo: o navegador já
+ * decidiu. No iPhone é pior, porque o Safari do iOS recusa por conta própria
+ * um pedido fora do gesto do usuário.
+ *
+ * O resultado é o relato do Diego em 28/12/2026: o app diz "permissão negada"
+ * num iPhone onde os Serviços de Localização estão ligados e verdes. Estavam
+ * mesmo — a camada do sistema nunca foi o problema; quem tinha negado era o
+ * site, por causa de um pedido que ESTE arquivo fez sozinho.
+ *
+ * ⚠️ Pedir localização é um tiro só: quem gasta o pedido sem contexto estraga
+ * o pedido que vinha depois, com contexto. Só peça dentro de um clique, e só
+ * quando a pessoa já sabe para quê — é o que `utils/localizacao.js` faz.
  */
 export function LocationProvider({ children }) {
   const [location, setLocation] = useState(null);
@@ -57,38 +83,29 @@ export function LocationProvider({ children }) {
       setLoading(false);
     });
 
-    // 2) GPS em paralelo (mais preciso quando disponível)
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          if (!alive) return;
-          setLocation({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-          });
-          setSource('gps');
-          setError(null);
-          setLoading(false);
-        },
-        (err) => {
-          if (!alive) return;
-          // GPS falhou/negado: se já temos endereço, ignora; senão marca erro
-          if (!settledFromAddress) {
-            setError(`Não foi possível obter sua localização: ${err.message}`);
-            setLoading(false);
-          }
-        },
-        { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
-      );
-    } else if (!settledFromAddress) {
-      // Sem geolocalização e sem endereço ainda — aguarda o endereço ou marca erro
+    // 2) Última posição que a pessoa JÁ autorizou, num clique, em outra tela.
+    //    Sem prompt nenhum: isto é leitura de localStorage. Ver o comentário
+    //    no topo do arquivo para saber por que aqui NÃO se pede GPS.
+    const guardado = lerLocal();
+    const gLat = Number(guardado?.lat);
+    const gLng = Number(guardado?.lng);
+    if (Number.isFinite(gLat) && Number.isFinite(gLng)) {
+      // O endereço cadastrado vem antes: é o que a pessoa escolheu de
+      // propósito. Só preenche se ele ainda não respondeu.
       setTimeout(() => {
-        if (alive && !settledFromAddress) {
-          setError('Geolocalização não suportada. Cadastre um endereço para calcular a entrega.');
-          setLoading(false);
-        }
-      }, 2000);
+        if (!alive || settledFromAddress) return;
+        setLocation({ latitude: gLat, longitude: gLng });
+        setSource('gps');
+        setError(null);
+        setLoading(false);
+      }, 0);
     }
+
+    // 3) Sem endereço e sem posição guardada: para de carregar e fica quieto.
+    //    A barra da loja mostra o botão de localizar, que pede com gesto.
+    setTimeout(() => {
+      if (alive && !settledFromAddress) setLoading(false);
+    }, 1500);
 
     return () => { alive = false; };
   }, [loadDefaultAddress]);

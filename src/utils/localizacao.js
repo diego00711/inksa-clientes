@@ -71,14 +71,47 @@ function ehIOS() {
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
+/**
+ * Navegador embutido de outro aplicativo (link aberto dentro do WhatsApp, do
+ * Instagram, do Facebook). Lá a permissão de localização é do APLICATIVO, não
+ * do Safari/Chrome — mandar a pessoa mexer no navegador não resolve nada.
+ *
+ * No iOS o Safari de verdade escreve "Safari/" no fim do User-Agent; o
+ * WKWebView embutido não escreve.
+ */
+function ehNavegadorDeApp() {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  if (/FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|GSA\//.test(ua)) return true;
+  return ehIOS() && /AppleWebKit/.test(ua) && !/Safari\//.test(ua);
+}
+
 /** Mensagem que diz O QUE FAZER, não só o que falhou. */
 function mensagemDeErro(code) {
   if (code === 1) {
+    // ⚠️ NEGADA NÃO É O MESMO QUE DESLIGADA, e o caminho é outro.
+    //
+    // 28/12/2026: o Diego recebeu esta mensagem num iPhone, foi em Ajustes →
+    // Privacidade e Segurança como ela mandava, e encontrou TUDO LIGADO E
+    // VERDE. A mensagem estava certa sobre o interruptor do sistema e errada
+    // sobre o problema: quem negou foi o SITE, não o aparelho. São duas
+    // camadas, e a de cima estava ligada o tempo todo.
+    //
+    // A recusa por site não aparece em lugar nenhum dos Ajustes do iPhone —
+    // só no próprio Safari, no menu "aA" da barra de endereço. É para lá que
+    // a pessoa precisa ir, e é isso que esta mensagem passa a dizer.
+    if (ehNavegadorDeApp()) {
+      return 'Este link abriu dentro de outro aplicativo, e aí a localização não '
+        + 'funciona. Toque no menu (⋯) e escolha "Abrir no navegador" — ou use um '
+        + 'endereço salvo.';
+    }
     return ehIOS()
-      ? 'Permissão de localização negada. No iPhone: Ajustes → Privacidade e '
-        + 'Segurança → Serviços de Localização → Safari, e marque "Ao Usar o App". '
-        + 'Depois recarregue esta página e toque de novo.'
-      : 'Permissão de localização negada. Habilite nas configurações do navegador.';
+      ? 'Este site está sem permissão de localização. No Safari, toque no "aA" '
+        + 'ao lado do endereço → Ajustes do Site → Localização → Perguntar. '
+        + '(Se já estiver assim, veja também Ajustes → Privacidade e Segurança '
+        + '→ Serviços de Localização → Safari.)'
+      : 'Este site está sem permissão de localização. Toque no cadeado ao lado '
+        + 'do endereço e libere a localização, depois recarregue a página.';
   }
   if (code === 2) return 'Não foi possível obter sua localização. Verifique se o GPS está ligado.';
   if (code === 3) return 'O GPS demorou demais para responder. Tente de novo, de preferência perto de uma janela.';
