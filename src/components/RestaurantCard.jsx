@@ -15,6 +15,7 @@ export function RestaurantCard({ restaurant }) {
   const [imgFailed, setImgFailed] = useState(false);
   // --- LÓGICA DE DADOS ---
   const deliveryFee = restaurant.delivery_fee ?? 0;
+  const fretePorFaixa = restaurant.frete_por_faixa === true;
   const ratingValue = restaurant.rating ?? 0;
   const deliveryTime = restaurant.delivery_time;
   // Rótulo do card: o TIPO escolhido pela loja (cozinha/categoria do segmento) e,
@@ -46,10 +47,14 @@ export function RestaurantCard({ restaurant }) {
     // ele espera: não vai existir rastreio do entregador no mapa e ninguém vai
     // pedir o código de 4 dígitos — é a loja que fecha o pedido.
     //
-    // Aqui o valor mostrado é a taxa FIXA da loja e é o que ele vai pagar de
-    // verdade: no ramo 'own', delivery_calculator.py só lê delivery_fee e não
-    // recalcula por distância. Diferente da loja de plataforma, onde o frete
-    // sai de distância + peso e só existe depois do endereço.
+    // O valor só aparece quando a loja cobra taxa FIXA — aí é o que ele vai
+    // pagar de verdade, em qualquer endereço.
+    //
+    // Desde 12/2026 a loja pode cobrar POR FAIXA DE DISTÂNCIA. Aí o número do
+    // cadastro não é o que ele vai pagar, e mostrá-lo é pior que não mostrar
+    // nada: quem vê "R$ 10" e encontra R$ 15 no carrinho sente que foi
+    // enganado. Vale a mesma regra da loja de plataforma logo abaixo —
+    // "a calcular" é o honesto.
     //
     // Fica DENTRO do chip do frete em vez de virar um selo novo porque esta
     // linha já carrega frete + "Retira aqui" + distância; um quarto chip
@@ -58,7 +63,12 @@ export function RestaurantCard({ restaurant }) {
       return (
         <span className="flex items-center gap-1 font-medium text-gray-700 bg-gray-50 px-2 py-1 rounded-full text-xs whitespace-nowrap">
           <Store className="w-3 h-3 text-gray-500" />
-          {deliveryFee > 0 ? (
+          {fretePorFaixa ? (
+            <>
+              <span className="font-normal text-gray-600">Entrega da loja</span>
+              <span className="font-normal text-gray-500">· a calcular</span>
+            </>
+          ) : deliveryFee > 0 ? (
             <>
               {brl(parseFloat(deliveryFee))}
               <span className="font-normal text-gray-500">· entrega da loja</span>

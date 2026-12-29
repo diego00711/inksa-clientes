@@ -236,7 +236,10 @@ export function RestaurantDetailsPage() {
   // delivery_fee estático nesse caso era anunciar R$ 1,00 e cobrar R$ 30 no
   // carrinho — o card da lista já tratava isso, esta tela não.
   const entregaDaLoja = (restaurant.delivery_type ?? 'platform') !== 'platform';
-  const temTaxaPropria = entregaDaLoja && Number(deliveryFee) > 0;
+  // Loja que cobra POR FAIXA de distância cai no mesmo caso da plataforma: o
+  // número do cadastro não é o que o cliente vai pagar, então não se anuncia.
+  const fretePorFaixa = restaurant.frete_por_faixa === true;
+  const temTaxaPropria = entregaDaLoja && !fretePorFaixa && Number(deliveryFee) > 0;
   const deliveryTime = restaurant.delivery_time;
 
   return (
@@ -436,6 +439,8 @@ export function RestaurantDetailsPage() {
                 <span className="text-sm font-medium">
                   {temTaxaPropria ? (
                     `Entrega: ${brl(parseFloat(deliveryFee))}`
+                  ) : fretePorFaixa ? (
+                    'Entrega a calcular'
                   ) : entregaDaLoja ? (
                     'Entrega'
                   ) : (
