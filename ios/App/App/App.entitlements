@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Sem esta chave o push NAO chega no iOS, em silencio: o app instala,
+	     abre e funciona, e a notificacao simplesmente nunca aparece. O plugin
+	     @capacitor/push-notifications estava instalado nos tres apps desde o
+	     inicio, mas o lado Apple nunca foi declarado.
+	     `production` porque o unico pipeline que existe (codemagic.yaml) assina
+	     com perfil de App Store e publica no TestFlight; builds de TestFlight e
+	     da loja usam o servidor de push de producao da Apple. -->
+	<key>aps-environment</key>
+	<string>production</string>
+</dict>
+</plist>
